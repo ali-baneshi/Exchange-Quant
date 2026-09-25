@@ -25,6 +25,7 @@ from exchange_q.monitor import RunConsole
 from exchange_q.providers.binance_ws import BinanceSequencedProvider
 from exchange_q.providers.htx_ws import HtxWebSocketProvider
 from exchange_q.providers.kucoin_ws import KucoinSequencedProvider
+from exchange_q import repair
 from exchange_q.report import build_analysis_document, format_research_report
 from exchange_q.runner import LiveRunner
 from exchange_q.store import V7Store
@@ -234,6 +235,13 @@ def _parser() -> argparse.ArgumentParser:
     dataset.add_argument("--horizon-s", type=int, default=60)
     dataset.add_argument("--cadence-s", type=int, default=60)
     dataset.add_argument("--output", required=True)
+    continuity = subparsers.add_parser(
+        "continuity",
+        help="offline continuity repair (read-only overlay; base DB never mutated)",
+    )
+    continuity.add_argument("action", choices=("repair", "status"))
+    continuity.add_argument("--database", required=True)
+    continuity.add_argument("--run-id", required=True)
     return parser
 
 
@@ -270,6 +278,8 @@ def main(argv=None) -> int:
         return asyncio.run(_certify_provider(parser, args))
     if args.command == "dataset":
         return _build_dataset(parser, args)
+    if args.command == "continuity":
+        return _continuity_command(parser, args)
 
     if args.command != "run" and not os.path.isfile(args.database):
         parser.error(f"database does not exist: {args.database}")
@@ -513,6 +523,11 @@ async def _run_foreground(runner: LiveRunner, console: RunConsole) -> None:
 
 PRIMARY_MIN_ROWS = 500
 PRIMARY_MIN_CALIBRATION_ROWS = 50
+# A fitted slope at or below this bound produces a probability that is
+# effectively constant across feature windows (e.g. slope 1.46e-07 collapses
+# the calibrated forecast to sigmoid(intercept)), so the artifact must not
+# claim calibration_status: fitted.
+PRIMARY_MIN_CALIBRATION_SLOPE = 1e-4
 
 
 def _fit_artifact(
@@ -579,12 +594,14 @@ def _fit_artifact(
             and slope is not None
             and math.isfinite(intercept)
             and math.isfinite(slope)
-            and slope > 0
+            and slope >= PRIMARY_MIN_CALIBRATION_SLOPE
         )
         if not calibration_fitted:
             raise ValueError(
-                "primary artifacts require a successful calibration fit "
-                "(need diverse holdout probabilities and positive slope)"
+                "primary artifacts require a successful, non-degenerate "
+                "calibration fit (need diverse holdout probabilities and a "
+                f"slope of at least {PRIMARY_MIN_CALIBRATION_SLOPE}; got "
+                f"intercept={intercept}, slope={slope})"
             )
         artifact = replace(
             artifact,
@@ -850,18 +867,54 @@ async def _doctor(parser, args) -> int:
                 int(checks["target_eligible"]) > 0,
             )
         )
+        # The run command rejects invalid or >24h-old certifications; doctor
+        # must preflight the same gates so `ready` never lies to the operator.
+        if checks["certification_exists"]:
+            try:
+                with open(certification_path, encoding="utf-8") as handle:
+                    certification_document = json.load(handle)
+            except (OSError, json.JSONDecodeError):
+                certification_document = None
+            if certification_document is None:
+                checks["certification_parse_error"] = True
+                checks["ready"] = False
+            else:
+                issued_at_ms = certification_document.get("issued_at_ms")
+                age_hours = None
+                if isinstance(issued_at_ms, int) and issued_at_ms > 0:
+                    age_hours = max(0.0, (time.time() * 1000 - issued_at_ms) / 3600000)
+                checks["certification_valid"] = certification_document.get("valid") is True
+                checks["certification_age_hours"] = (
+                    round(age_hours, 2) if age_hours is not None else None
+                )
+                # Warn window: within 4h of the 24h expiry the operator should
+                # re-run provider-certify before the next soak.
+                checks["certification_expiring_within_4h"] = (
+                    age_hours is not None and age_hours > 20.0
+                )
+                if (
+                    not checks["certification_valid"]
+                    or age_hours is None
+                    or age_hours >= 24.0
+                ):
+                    checks["ready"] = False
         if checks["artifact_exists"]:
             artifact = load_artifact(artifact_path)
             checks["artifact_purpose"] = artifact.purpose
             checks["calibration_status"] = artifact.calibration_status
             checks["development_rows"] = artifact.development_rows
             checks["calibration_rows"] = artifact.calibration_rows
+            checks["calibration_slope"] = artifact.calibration_slope
+            checks["calibration_degenerate"] = (
+                artifact.calibration_slope < PRIMARY_MIN_CALIBRATION_SLOPE
+            )
             checks["ready"] = (
                 checks["ready"]
                 and artifact.purpose == "primary"
                 and artifact.calibration_status == "fitted"
                 and artifact.development_rows >= int(PRIMARY_MIN_ROWS * 0.8)
                 and artifact.calibration_rows >= PRIMARY_MIN_CALIBRATION_ROWS
+                and artifact.calibration_slope >= PRIMARY_MIN_CALIBRATION_SLOPE
             )
             holdout_dataset = study.get("development_dataset") or getattr(
                 args, "holdout_dataset", None
@@ -1073,6 +1126,42 @@ def _build_dataset(parser, args) -> int:
                     "provider": run_provider,
                 }
             )
+        overlay_file = repair.overlay_path_for(args.capture_database)
+        overlay_attached = False
+        if os.path.isfile(overlay_file):
+            if not repair.overlay_is_valid(overlay_file):
+                parser.error(
+                    f"repair overlay exists but is not a readable database with "
+                    f"a valid trades table: {overlay_file}; delete it or re-run "
+                    "the repair"
+                )
+            # Read-only overlay in effect: repair only ever INSERTs into it,
+            # and this connection performs no writes of its own, so a plain
+            # ATTACH (no URI markers — the connection is not opened with
+            # uri=True) keeps the base database byte-identical while making
+            # the recovered rows visible.
+            store.connection.execute(
+                "ATTACH DATABASE ? AS repair_overlay", (overlay_file,)
+            )
+            # Shadow the base trades table with a TEMP VIEW so count-based
+            # builders (build_label/build_features) resolve the unqualified
+            # name to the repaired view, while any main.trades-qualified query
+            # still sees base evidence only. A trade can exist in BOTH tables
+            # (late delivery after a reconnect: base received it late, repair
+            # recovered it from histories), and UNION ALL would double-count
+            # it in every label — so base rows whose PK the overlay also
+            # holds are dropped in favor of the overlay copy. Every trade
+            # therefore counts exactly once.
+            store.connection.execute(
+                "CREATE TEMP VIEW trades AS "
+                "SELECT * FROM main.trades WHERE NOT EXISTS ("
+                "  SELECT 1 FROM repair_overlay.trades o"
+                "  WHERE o.provider = main.trades.provider"
+                "    AND o.symbol = main.trades.symbol"
+                "    AND o.exchange_trade_id = main.trades.exchange_trade_id"
+                ") UNION ALL SELECT * FROM repair_overlay.trades"
+            )
+            overlay_attached = True
         bounds = store.connection.execute(
             """
             SELECT MIN(exchange_time_ms), MAX(exchange_time_ms)
@@ -1092,8 +1181,17 @@ def _build_dataset(parser, args) -> int:
                 break
             feature_start = target_start - args.lookback_s * 1000
             # Skip windows that overlap unresolved continuity gaps rather than
-            # rejecting the entire capture for a localized defect.
+            # rejecting the entire capture for a localized defect. A window is
+            # only kept despite an unresolved gap when every overlapping gap
+            # is a websocket_reconnect episode with a successful overlay
+            # repair recorded (see exchange_q.repair) — any other defect kind
+            # keeps the window excluded.
             if store.interval_has_unresolved_gap(
+                args.provider,
+                args.symbol.lower(),
+                feature_start,
+                target_end,
+            ) and not store.window_fully_repaired(
                 args.provider,
                 args.symbol.lower(),
                 feature_start,
@@ -1144,6 +1242,10 @@ def _build_dataset(parser, args) -> int:
                 calibration_rows[-1]["feature"]["end_ms"] if calibration_rows else None
             ),
             "rows": rows,
+            "continuity_repair": {
+                "overlay_used": overlay_attached,
+                "overlay_path": overlay_file if overlay_attached else None,
+            },
         }
         os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
         temporary = args.output + ".tmp"
@@ -1185,6 +1287,67 @@ def _format_status(document: dict, schema_version: int) -> str:
         f"writer:     {'active' if document['lease'] else 'none'}",
     ]
     return "\n".join(lines)
+
+
+def _continuity_command(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    """Offline continuity repair: read-only overlay, base database never mutated."""
+    if not os.path.isfile(args.database):
+        parser.error(f"database does not exist: {args.database}")
+    store = V7Store(args.database)
+    try:
+        if args.action == "status":
+            manifest = store.run_manifest(args.run_id)
+            rows = store.connection.execute(
+                """
+                SELECT interval_id, start_ms, end_ms, first_sequence, last_sequence
+                FROM continuity_intervals
+                WHERE provider = ? AND symbol = ? AND stream_kind = 'trades'
+                  AND complete = 0 AND reasons_json = ?
+                ORDER BY start_ms
+                """,
+                (
+                    manifest["provider"],
+                    manifest["symbol"],
+                    json.dumps(["websocket_reconnect"]),
+                ),
+            ).fetchall()
+            print(
+                json.dumps(
+                    {
+                        "run_id": args.run_id,
+                        "open_reconnect_gaps": [dict(row) for row in rows],
+                        "overlay_path": repair.overlay_path_for(args.database),
+                        "overlay_exists": os.path.isfile(
+                            repair.overlay_path_for(args.database)
+                        ),
+                    },
+                    indent=2,
+                )
+            )
+            return 0
+
+        if store.schema_version < 8:
+            parser.error("continuity repair requires a schema-v8 capture database")
+        status = store.status(args.run_id)
+        if status["lease"] is not None:
+            parser.error(
+                "refusing to repair while a writer lease is held; stop the run first"
+            )
+        if status["manifest"].get("mode") == "primary" and status["status"] == "running":
+            parser.error("refusing to repair a running primary capture")
+        # _http_get_json is an instance method (endpoint + envelope handling
+        # live on self), so pass a bound method from a real provider instance;
+        # tests inject fakes with the same (path, parameters) contract.
+        result = repair.repair_gap(
+            store,
+            args.run_id,
+            rest_get=KucoinSequencedProvider()._http_get_json,
+            exchange_time_ms=int(time.time() * 1000),
+        )
+        print(json.dumps(result, indent=2))
+        return 0 if result["status"] == "repaired" else 2
+    finally:
+        store.close()
 
 
 def _stop_run(store: V7Store, run_id: str, timeout_s: float) -> int:

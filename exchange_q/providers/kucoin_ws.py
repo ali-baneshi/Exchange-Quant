@@ -445,6 +445,11 @@ class KucoinSequencedProvider:
                 if message.get("type") == "welcome":
                     self._offer_control(message)
                     continue
+                if message.get("type") in {"pong", "error"}:
+                    # Protocol acknowledgements and server errors carry no
+                    # market data; dropping them here keeps them from
+                    # displacing trades from a saturated queue (M2).
+                    continue
                 if message.get("type") == "message":
                     topic = message.get("topic", "")
                     data = message.get("data") or {}

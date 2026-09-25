@@ -44,6 +44,9 @@ class BinanceSequencedProvider:
         self._book_sequence_gaps = 0
         self._unresolved_gaps = 0
         self._detail = ""
+        self._last_ws_received_ms: int | None = None
+        self._queue_dropped_trades = 0
+        self._queue_dropped_books = 0
         self._reconnect_limit = reconnect_limit
         self._max_clock_uncertainty_ms = max_clock_uncertainty_ms
         self._depth_resync_limit = depth_resync_limit
@@ -177,6 +180,9 @@ class BinanceSequencedProvider:
             trade_sequence_gaps=self._trade_sequence_gaps,
             book_sequence_gaps=self._book_sequence_gaps,
             pending_events=self._queue.qsize() if self._queue is not None else 0,
+            last_ws_received_ms=self._last_ws_received_ms,
+            queue_dropped_trades=self._queue_dropped_trades,
+            queue_dropped_books=self._queue_dropped_books,
             clock_offset_ms=self._clock_offset_ms,
             clock_uncertainty_ms=self._clock_uncertainty_ms,
             trade_watermark_ms=self._trade_watermark_ms,
@@ -188,13 +194,57 @@ class BinanceSequencedProvider:
             async for raw_message in socket:
                 if isinstance(raw_message, bytes):
                     raw_message = raw_message.decode()
+                message = json.loads(raw_message)
+                self._last_ws_received_ms = int(time.time() * 1000)
                 # Never block the WS reader on a full queue (RAM blow-up).
                 try:
-                    queue.put_nowait(json.loads(raw_message))
+                    queue.put_nowait(message)
                 except asyncio.QueueFull:
-                    continue
+                    self._note_queue_drop(message)
         except ConnectionClosed:
             return
+
+    def _note_queue_drop(self, message: dict[str, Any]) -> None:
+        """Record a dropped websocket event fail-closed instead of silently
+        discarding it. Trade drops affect certifiable coverage; book drops are
+        coalesced snapshots so we only count them (mirrors KuCoin handling).
+        """
+        payload = message.get("data", message)
+        event_type = payload.get("e")
+        if event_type == "trade":
+            self._queue_dropped_trades += 1
+            self._unresolved_gaps += 1
+            trade_ms = int(payload.get("T") or self._last_ws_received_ms)
+            start_ms = (
+                self._trade_watermark_ms
+                if self._trade_watermark_ms is not None
+                else trade_ms
+            )
+            end_ms = max(start_ms + 1, trade_ms, self._last_ws_received_ms)
+            trade_id = payload.get("t")
+            first_sequence = (
+                self._last_trade_id + 1 if self._last_trade_id is not None else None
+            )
+            self._record_gap(
+                self._symbol,
+                "trades",
+                start_ms,
+                end_ms,
+                complete=False,
+                first_sequence=first_sequence,
+                last_sequence=int(trade_id) if trade_id is not None else None,
+                reasons=("queue_drop_trade",),
+            )
+            self._detail = (
+                f"queue_drop_trade count={self._queue_dropped_trades} "
+                f"pending={self._queue.qsize() if self._queue is not None else 0}"
+            )
+        elif event_type == "depthUpdate":
+            self._queue_dropped_books += 1
+            self._detail = (
+                f"queue_drop_book count={self._queue_dropped_books} "
+                f"pending={self._queue.qsize() if self._queue is not None else 0}"
+            )
 
     async def _load_depth_snapshot(self, symbol: str) -> None:
         snapshot = await self._get(

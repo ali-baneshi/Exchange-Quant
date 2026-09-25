@@ -58,6 +58,7 @@ class LiveRunner:
         self._write_batch: list[TradeEvent | BookEvent] = []
         self._write_batch_started_mono: float | None = None
         self._last_consumer_progress_ms: int | None = None
+        self._last_seen_dropped_trades = 0
         self._install_capture_hooks()
 
     def _install_capture_hooks(self) -> None:
@@ -304,7 +305,13 @@ class LiveRunner:
         dropped_trades = int(getattr(health, "queue_dropped_trades", 0) or 0)
         last_ws_ms = getattr(health, "last_ws_received_ms", None)
         last_consumer_ms = health.last_event_received_ms or self._last_consumer_progress_ms
-        if pending > 0 or dropped_trades > 0:
+        # Backpressure is only *active* while the queue still holds events or a
+        # new drop occurred since the previous check. A historical drop counter
+        # alone must not mask a dead stream: otherwise a single drop early in
+        # the run would disable the provider_stalled watchdog forever (F2).
+        backpressure_active = pending > 0 or dropped_trades > self._last_seen_dropped_trades
+        self._last_seen_dropped_trades = dropped_trades
+        if backpressure_active:
             progress_ms = self._last_consumer_progress_ms or run_started_ms
             if now_ms - progress_ms >= self.BACKPRESSURE_TIMEOUT_MS:
                 raise RuntimeError(

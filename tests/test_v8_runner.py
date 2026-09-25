@@ -373,6 +373,76 @@ def test_mid_stream_stall_fails_run(tmp_path):
         store.close()
 
 
+def test_stall_detected_after_historical_queue_drop(tmp_path):
+    """Regression (F2): a lifetime drop counter with an empty queue must not
+    mask a dead stream; the runner must raise provider_stalled instead of
+    hanging until manual interruption."""
+    import pytest
+
+    from exchange_q.providers.base import ProviderHealth
+
+    class DroppedThenSilentProvider:
+        """Emits one event, then goes silent while reporting a historical
+        drop with an empty queue (the exact post-drop stall signature)."""
+
+        def __init__(self):
+            self._sent = False
+
+        def health(self):
+            return ProviderHealth(
+                connected=True,
+                last_event_received_ms=1,
+                reconnects=0,
+                sequence_gaps=0,
+                coverage_certifiable=True,
+                clock_uncertainty_ms=5.0,
+                pending_events=0,
+                last_ws_received_ms=1,
+                queue_dropped_trades=2,
+                detail="queue_drop_trade count=2",
+            )
+
+        async def close(self):
+            return None
+
+        async def events(self, symbol):
+            if not self._sent:
+                self._sent = True
+                yield _trade("only", 100, "buy")
+            while True:
+                await asyncio.sleep(60)
+                yield _trade("never", 200, "sell")
+
+    model = NormalizedBornModel()
+    artifact = ModelArtifact(model.model_id, (0.0, 0.5, 1.0, 0.0, 1.0), 10)
+    manifest = RunManifest(
+        run_id="stall-after-drop-run",
+        symbol="btcusdt",
+        provider="replay",
+        model_artifact_hash=artifact.artifact_hash,
+        feature_policy="causal_trade_book_v1",
+        label_policy="half_open_streamed_trades_v1",
+        primary_metric="per_trade_negative_log_likelihood",
+        horizon_ms=1000,
+        lookback_ms=1000,
+        cadence_ms=1000,
+        minimum_label_trades=2,
+        target_eligible=5,
+    )
+    store = V7Store(str(tmp_path / "stall-after-drop.sqlite3"))
+    store.create_run(manifest)
+    try:
+        runner = LiveRunner(store, DroppedThenSilentProvider(), manifest, artifact)
+        runner.EVENT_POLL_TIMEOUT_S = 0.01
+        runner.STALL_TIMEOUT_MS = 1
+        runner.BACKPRESSURE_TIMEOUT_MS = 60_000
+        with pytest.raises(RuntimeError, match="provider_stalled"):
+            asyncio.run(runner.run())
+        assert store.status(manifest.run_id)["status"] == "failed"
+    finally:
+        store.close()
+
+
 def test_backpressure_not_reported_as_provider_stall(tmp_path):
     import pytest
 

@@ -1,0 +1,573 @@
+# NEXT CYCLE — Plan (written at end of Cycle 1, 2026-09-24)
+
+## What the live run revealed
+
+The pipeline itself is healthy end-to-end: certified capture, valid integrity,
+5/5 scoreable slots, zero drops/gaps in ~6m20s of live KuCoin flow. The blocker
+for *meaningful* evidence is now unambiguously the **frozen primary artifact**:
+its calibration slope (1.46e-07) collapses every forecast to a constant 0.4271
+(spread 0.0), so any comparative verdict measured through it reduces to "a
+constant prior vs the baselines" — exactly what the Cycle 1 export demonstrated.
+
+## Chosen next step (one, highest-leverage)
+
+**Rebuild the development corpus from a fresh certified capture and refit the
+primary artifact under the new F1 gate — then unlock the powered soak.**
+
+## Plan
+
+1. **Capture** (diagnostic profile, provider override, ~2h):
+   `./scripts/exchange-q run --profile diagnostic --view detail
+   --provider kucoin-sequenced --max-terminal-slots 120 --target-eligible 1000
+   --refresh-s 1 --database runs/btcusdt-capture-dev-v5.sqlite3
+   --run-id btcusdt-capture-dev-v5`
+2. **Dataset:** `exchange-q dataset build --capture-database
+   runs/btcusdt-capture-dev-v5.sqlite3 --provider kucoin-sequenced --symbol
+   btcusdt --output datasets/btcusdt-development-v5.json` (need ≥500 rows).
+3. **Refit under F1:** `exchange-q fit datasets/btcusdt-development-v5.json
+   --purpose primary --output artifacts/v8/btcusdt-born-v5.json`.
+   The new gate must hold: `calibration_slope ≥ 1e-4` on the 20% calibration
+   split, `calibration_rows ≥ 50`.
+4. **Doctor + holdout:** `doctor --profile primary --study
+   studies/btcusdt-primary-v5.json --connectivity-test` (new study manifest
+   pointing at the v5 artifact + fresh certification; holdout gate must pass).
+5. **Powered smoke n=11** (existing powered study pattern), then the 6h/360-slot
+   budget soak only if the smoke is clean.
+
+## Acceptance criteria
+
+- New artifact `purpose=primary`, `calibration_status=fitted`, slope ≥ 1e-4,
+  calibration_rows ≥ 50, dataset ≥ 500 certified rows.
+- Live forecasts from the new artifact show **non-zero calibrated spread**
+  across slots (the F1 acceptance check in practice).
+- Doctor `ready: true` including the Born-vs-prior/flow holdout gate.
+- n=11 smoke completes with integrity valid and evidence scoreable.
+
+## Risks / fallbacks
+
+- **Calibration still degenerates** (raw probabilities cluster on real data):
+  then the defect is in the model's raw-probability diversity, not the Platt
+  step — investigate `_raw_probability` parameterization/regularization *before*
+  touching it; any semantic change requires a new model identity (v8r2 policy),
+  a fresh corpus, and pre-registered comparator (STATISTICS.md rule).
+- **Capture continuity defects** during the 2h soak: per RUNBOOK, delete the DB
+  and restart capture; never `--resume` a quarantined run.
+- **Certification freshness**: certify (`--duration-s 3600` for the soak) within
+  24h of the primary run start, else the run is rejected.
+- Do not stop the soak early on interim performance; fixed stopping rule only.
+
+## Stretch (only if the artifact work completes early)
+
+- M2: route non-matching WS envelopes (pong) off the trade queue.
+- M3: `_require_writable()` on `heartbeat`/`release_lease` for clean legacy-DB
+  errors.
+
+## Cycle 1 status for the record
+
+Audit (F1/F2/F3 shipped, 120 tests green) → live smoke (n=5 scoreable,
+completed, honest verdict recorded with degenerate-calibration disclosure) →
+this plan. The cycle after the artifact rebuild should target the 360-slot
+powered soak and the first genuinely calibrated comparative analysis.
+
+---
+
+# Cycle 2 addendum (2026-09-24, later same day)
+
+## Shipped this cycle
+
+- **M2:** KuCoin `pong`/`error` envelopes are dropped in `_pump` instead of
+  entering the trade queue (`providers/kucoin_ws.py`) — they can no longer
+  displace trades under saturation. Regression:
+  `tests/test_v8_hardening_m2_m3.py::test_pump_drops_pong_and_error_envelopes`.
+- **M3:** `heartbeat` / `release_lease` now call `_require_writable()`, so a
+  legacy schema-v7 database fails with the clear read-only message instead of
+  raw sqlite errors. Regressions: `test_lease_operations_fail_cleanly_on_legacy_database`,
+  `test_lease_operations_work_on_v8_database`.
+- Suite: **123 passed**, lint clean.
+
+## Degeneracy diagnosis (real corpus, no mock)
+
+Ran the frozen v8 parameters over all 500 rows of
+`datasets/btcusdt-development.json`: raw probabilities span [0.238, 0.528]
+(std 0.059) and a **full-corpus** Platt calibration returns slope **0.862** —
+healthy. Train-row NLL: born 0.6557 < prior 0.6614 < flow 0.6704.
+Conclusion: the 1.46e-07 slope of the 2026-07-31 artifact was a **calibration
+split artifact** (80/20 split straddling a regime shift), not a structural
+defect of the model. F1 now makes exactly that failure loud. The refit in step
+3 above should be re-run if the fresh split still degenerates — with the added
+diagnostic that a healthy full-corpus slope confirms the model, not the gate.
+
+## Capture started + planning correction
+
+`btcusdt-capture-dev-v5` (diagnostic profile, KuCoin) is running detached:
+at ~12 min it had 1,432 trades over 11.5 min of exchange time, **0 unresolved
+gaps, 0 trade drops, 0 reconnects**, and the last slot scheduled 47 s prior —
+nominal 1 slot/min. Planning correction: with
+`--max-terminal-slots 120` this run terminates after ~2h; dataset rows will
+come from scoreable slots (~1/min, less early-session exclusions), so expect
+**~115 rows — far below the 500-row primary floor**. It is therefore a
+pipeline validation + dataset-build rehearsal. The artifact-grade corpus needs
+one continuous ~9h capture in a fresh database (single-run rule):
+
+```bash
+./scripts/exchange-q run --profile diagnostic --view detail \
+  --provider kucoin-sequenced --max-terminal-slots 600 \
+  --target-eligible 5000 --refresh-s 1 \
+  --database runs/btcusdt-capture-dev-v6.sqlite3 \
+  --run-id btcusdt-capture-dev-v6
+```
+
+Then continue at step 2 of the plan above (dataset build → refit under F1 →
+doctor with holdout gate → n=11 smoke → powered soak). Certification must be
+re-issued within 24h of the primary run start.
+
+## Bootstrap pipeline automation (shipped)
+
+`scripts/bootstrap-pipeline.sh <capture.sqlite3> <tag> [stage]` now chains the
+post-capture stages behind explicit gates so no stage can be skipped by
+accident:
+
+1. `dataset build` → fails if the built dataset has < 500 rows.
+2. `fit --purpose primary` → the F1 slope gate runs inside fit; the script
+   re-verifies `calibration_status == fitted` and `slope >= 1e-4`.
+3. study manifest generation → rejects a missing/invalid/stale (>24h)
+   certification and writes `studies/btcusdt-primary-<tag>.json` (n=11 smoke,
+   frozen policies, development_dataset reference).
+4. `doctor --profile primary --study … --connectivity-test` → full gate set.
+5. `run --profile primary` → foreground n=11 smoke; Ctrl-C is the operator stop.
+
+Every stage can be run independently (`dataset|fit|study|doctor|smoke|all`),
+which lets an operator re-run a failing stage without repeating the pipeline.
+All gates run locally and fail closed; nothing places orders.
+
+## Gate dry-run against the live v5 capture (all gates verified)
+
+Executed the real pipeline stages against `btcusdt-capture-dev-v5` while it
+ran (18 scoreable slots, 0 unresolved gaps):
+
+| Stage | Result |
+|---|---|
+| `dataset` | built 12 rows (9 fit + 3 calibration) from live capture, then **failed with exit 2** on the 500-row floor, message names the remedy (`--max-terminal-slots 600`) — correct fail-closed behavior |
+| `study` | generated `studies/btcusdt-primary-v5.json` (n=11, frozen policies, fresh-cert check passed: age < 24h) |
+| `doctor` | exit 2, `ready: false` with `artifact_exists: false` — correct: the dataset gate had stopped the chain before `fit`, so no artifact exists; `certification_exists: true`, connectivity `reachable: true` (6 trades / 103 books live) |
+
+Dry-run artifacts (12-row dataset + study manifest) were deleted after the test
+so they cannot be mistaken for real bootstrap outputs.
+
+## v5 capture end state
+
+`btcusdt-capture-dev-v5` was stopped cleanly with `exchange-q stop` once its
+dual purpose (pipeline rehearsal + gate dry-run) was fulfilled — a clean stop
+cancels open slots atomically and keeps integrity valid, and freeing the KuCoin
+soak slot is required before the artifact-grade v6 capture can start
+(one soak per symbol).
+
+**Final v5 state:** `status=stopped`, integrity `valid`, 20 scoreable + 1
+cancelled slot, 2,913 trades, 0 unresolved gaps.
+
+## v6 capture launched (artifact-grade, in progress)
+
+`btcusdt-capture-dev-v6` started detached immediately after v5 stopped
+(`--max-terminal-slots 600 --target-eligible 5000`, fresh DB, connected with
+0 gaps / 0 drops). Expected duration ~9–10h at ~1 slot/min. When it completes:
+
+```bash
+./scripts/bootstrap-pipeline.sh runs/btcusdt-capture-dev-v6.sqlite3 v6 all
+```
+
+> **[2026-09-24 later] DO NOT run the above against v6: that capture FAILED
+> (5 unresolved gaps, watchdog stall) — see the v6-failure section below.
+> Bootstrap v7 when it completes.**
+
+The chained gates then enforce everything: ≥500 rows, F1 slope floor, fresh
+certification (re-run `provider-certify --duration-s 3600` if the current one
+is >24h old at run time), doctor holdout gate, and the n=11 smoke. If any gate
+fails, fix the stage's cause — never weaken a gate to pass it.
+
+---
+
+# SUPERSEDED SECTION MARKER (see v6-failure section at end of file)
+
+# v6 capture FAILURE + v7 relaunch (2026-09-24 ~15:35)
+
+**What happened (discovered during the cycle-2 provider audit's health check):**
+
+- `btcusdt-capture-dev-v6` **failed at 11:28:25** (~4h undetected — the v6
+  watcher had been written but never started; that omission is itself a
+  process lesson: always launch the watcher in the same command as the
+  capture).
+- Timeline: healthy at ~1 slot/min until 11:23:25, when a single-trade
+  unresolved gap appeared (first `unrecovered` gap of the whole campaign —
+  and the first exercise of the cycle-1 F2 watchdog chain in production).
+  Events then trickled in degraded for ~5 min while KuCoin handshakes timed
+  out repeatedly; at 11:26:55 the stream went silent, and at 11:28:25 the
+  runner raised `provider_stalled: no market events for 120115ms` —
+  **exactly the fail-closed behavior the F2 watchdog was built for.**
+- Final v6 state: `status=failed`, integrity otherwise valid, **26 scoreable +
+  4 unscoreable + 1 cancelled** slots, 7,342 trades, **5 unresolved trade
+  gaps** (one real drop at 11:23:25; four overlapping re-reports during the
+  degraded window 11:26:25–11:27:52 as each silent interval was re-flagged).
+  Per RUNBOOK: failed run is quarantined, **never resumed**, DB kept for
+  post-mortem evidence.
+- `doctor --profile diagnostic --connectivity-test` at 15:33 confirmed the
+  outage was transient KuCoin-side (reachable again, 18 trades / 82 books).
+  The v6 DB stays on disk; `bootstrap-pipeline.sh` must **never** be pointed
+  at it (5 unresolved gaps → dataset stage would refuse it anyway, but do not
+  try).
+
+**v7 relaunch (fresh DB, fresh run id — single-run rule respected):**
+
+```bash
+setsid nohup ./scripts/exchange-q run --profile diagnostic --view detail \
+  --provider kucoin-sequenced --max-terminal-slots 600 \
+  --target-eligible 5000 --refresh-s 1 \
+  --database runs/btcusdt-capture-dev-v7.sqlite3 \
+  --run-id btcusdt-capture-dev-v7 > /tmp/exq_capture_v7.log 2>&1 &
+setsid nohup ./scripts/watch_capture_v6.sh \
+  runs/btcusdt-capture-dev-v7.sqlite3 btcusdt-capture-dev-v7 \
+  > /tmp/v7_watch.log 2>&1 &
+```
+
+Started 15:35:xx; first minute: connected, 0 gaps, 0 drops, first slot
+awaiting label; watcher alive and reporting (`/tmp/v7_watch.log`). Watcher
+script is now parameterized (`watch_capture_v6.sh <db> <run_id>`); v6 name
+kept for continuity.
+
+**v7 contingency (pre-registered) — TRIGGERED and SHIPPED:** v7 itself
+disqualified at 15:47–15:48 by a 51 s unresolved `websocket_reconnect` gap
+(single reconnect, stream self-recovered; 11 scoreable slots at clean stop).
+Two continuity events in one day ⇒ the supervised auto-restart wrapper now
+exists (`scripts/supervised_capture.sh <tag>`): fresh DB + run id per
+attempt, auto-restart only on run FAILURE (max 3 attempts), immediate
+clean-stop + exit 3 on ANY unresolved gap (run is disqualified — never burn
+9 h on a run the dataset gate will reject), never fights an operator stop,
+refuses pre-existing DBs, exits 0 on `completed`/`diagnostic_limit`.
+
+---
+
+# v7 disqualified; supervised v8 capture running (2026-09-24 ~15:54)
+
+- v7 stopped cleanly (`exchange-q stop`): 11 scoreable + 4 unscoreable + 1
+  cancelled, 2,901 trades, 1 unresolved 51 s reconnect gap. DB kept.
+- Post-mortem for v6 (gap duplication mechanism, dead `_recover_trades`,
+  watchdog success) in `2026-09-24_v6_failure_postmortem.md`.
+- Store fix shipped: `websocket_reconnect` gaps now coalesce per outage
+  episode (end only extends; drop-type gaps untouched). Suite 131 → **134
+  passed**, lint clean.
+- **Live capture now:** `btcusdt-capture-dev-v8` under
+  `./scripts/supervised_capture.sh v8` (log `/tmp/supervised_v8.log`, capture
+  log `/tmp/exq_capture_v8.log`), started 15:54:45, connected with 0 gaps /
+  0 drops. Expected ~9–10 h. On success (`diagnostic_limit`, 0 gaps) go
+  straight to the Cycle-3 order of operations with `v8` in place of `v6`.
+
+## Adapter-revision decision + standing bump policy (2026-09-24)
+
+Full analysis: `2026-09-24_adapter_revision_notes.md`. Conclusion: **no
+KuCoin adapter bump needed** — M2 (protocol envelopes off the trade queue)
+and `last_ws_received_ms` are visibility-only changes; the one
+`continuity`-kind change since v1 (queue-drop gap recording) already produced
+the v1→v2 bump and makes certification stricter, never looser. Standing rule
+recorded: bump `adapter_revision` iff gap meaning, captured content, label
+visibility, or the soak procedure itself changes. Next expected bump rides
+with v8r2 if calibrated-spread work touches capture-visible semantics.
+
+v8 health at ~40 min: 2,111 trades, 6 slots resolved (5 scoreable), 0 gaps,
+0 drops, 0 reconnects across all 13 provider reports.
+
+## Backfill activation design (2026-09-24, post-mortem Defect 3 follow-up)
+
+`2026-09-24_backfill_activation_design.md` now specifies how the dead
+`_recover_trades` path could be activated **safely**: offline-only
+`continuity repair` CLI, oldest-trade coverage test (the only sound
+completeness criterion for sparse snowflake sequences), slot demotion before
+any insert, idempotent inserts, full lifecycle provenance, and an explicit
+`allow_repaired_capture` dataset flag so a repaired corpus is always
+distinguishable from a gapless one. Stage 2 (live reconnect backfill) is
+identity-gated: adapter v3 + v8r2 per the standing revision rule.
+**Not implemented — needs operator approval + the 7 listed acceptance tests
+before any code lands.** Do not let v8's success prompt skipping the design
+review: repair semantics are exactly where quiet evidence corruption hides.
+
+## v8r2 pre-registration written before any v8 number exists (2026-09-24)
+
+`2026-09-24_v8r2_preregistration.md` fixes the decision tree in advance:
+H-A (fresh split healthy → no bump, proceed to smoke + spread gate check),
+H-B (split degenerates but full-corpus slope healthy → v8r2 scoped to the
+calibration procedure only, walk-forward split first; raw-probability
+changes are a separate v8r3), H-C (full-corpus degeneracy → stop entirely).
+Comparator/metric/baselines unchanged; one soak per pre-registration; the
+spread check is a branch selector, never a tuning signal. Written before
+the v8 refit on purpose — that timing is what makes it a pre-registration.
+
+---
+
+# Cycle 3 kickoff (resume point for the next agent)
+
+**Session state at handoff (2026-09-24, late — updated after v6 failure):**
+
+- ~~`btcusdt-capture-dev-v6` running detached (~1.7h in)~~ **SUPERSEDED: v6
+  FAILED at 11:28 (watchdog `provider_stalled`, 5 unresolved gaps) — see the
+  v6-failure section at the end of this file. v7 capture is the live run.**
+- Suite: **128 passed**, lint + compileall clean. Suite delta across cycles:
+  118 → 128 (→ **131** after the cycle-2 provider audit, see addendum below).
+- Every gate in `scripts/bootstrap-pipeline.sh` was executed live (dry-run
+  table above) — the pipeline is verified end-to-end up to the smoke stage.
+- Nothing is committed: all work is in the working tree (see git status).
+
+**Cycle 3 order of operations:**
+
+1. Confirm v6 reached `diagnostic_limit` (600 terminal slots) with integrity
+   valid and 0 unresolved gaps (`status --json` on the run).
+2. Re-certify: `./scripts/exchange-q provider-certify --provider
+   kucoin-sequenced --symbol btcusdt --duration-s 3600 --output
+   certifications/kucoin-btcusdt.json` (the cycle-1 cert will be >12h old;
+   fresh 1h soak keeps the whole powered soak inside the 24h window).
+3. `./scripts/bootstrap-pipeline.sh runs/btcusdt-capture-dev-v6.sqlite3 v6 all`
+   — dataset (≥500 rows gate) → fit (F1 slope gate) → study → doctor (holdout
+   + cert gates) → n=11 smoke.
+4. **Gate check on the smoke:** the new artifact's live forecasts must show
+   non-zero calibrated spread (compare against the cycle-1 constant-0.4271
+   failure in `2026-09-24_cycle1_live_results.md`). If spread is still ~0, the
+   raw-probability diversity is the problem — stop, diagnose, and require a
+   model-identity bump (v8r2) per STATISTICS.md before touching semantics.
+5. If the smoke is clean: preregister the powered target (`exchange-q power`
+   on the smoke paired-loss moments), write `studies/btcusdt-primary-v6-6h.json`
+   (target_eligible 360), doctor-gate it, then run the ~6h soak **foreground,
+   untouched, fixed stopping rule**.
+6. Analyze with `report`/`analyze --human`; append honest results to
+   `code_audit_v2/`; update `docs/EVIDENCE_STATUS.md` if the corpus materially
+   changes the evidence picture.
+
+**Standing rules for the next agent:** all hard guardrails from the session
+prompt remain; no orders ever; never tune against primary results; never
+weaken a gate; docs move with code; every cycle ends with an updated
+NEXT_CYCLE.md and a greener, more anti-fragile suite.
+
+## Doctor certification preflight (shipped)
+
+Gap found while wiring the bootstrap: `doctor --profile primary` checked only
+`certification_exists` — an invalid or >24h-old certification still yielded
+`ready: true`, and the operator would only discover the failure when the run
+command rejected it at startup. Fixed (`cli.py`): doctor now parses the
+certification document and reports `certification_valid`,
+`certification_age_hours`, and a `certification_expiring_within_4h` warn flag
+(age > 20h), and blocks `ready` on invalid/missing/stale certifications —
+matching the run command's gates exactly.
+
+Regressions: `tests/test_v8_doctor_cert_gate.py` (5 tests: invalid blocks,
+stale blocks with age surfaced, **corrupted JSON fails closed with
+`certification_parse_error`**, 21h-old flags expiring but stays ready, fresh
+healthy path passes with exit 0). Suite: **128 passed**, lint clean.
+
+## v6 capture status at handoff
+
+`btcusdt-capture-dev-v6`: connected, 1,627 trades in the first ~4 minutes,
+0 unresolved gaps, 0 trade drops. Remaining: ~9.5h. The certification issued
+cycle 1 will be ~10h old when v6 ends — still valid (<24h), but the bootstrap
+study gate will surface the age and the expiring-within-4h flag as it
+approaches expiry; re-running `provider-certify` right before the primary
+smoke remains the recommended default.
+
+## Acceptance criteria (unchanged) + capture-specific additions
+
+- Capture run ends with integrity valid and 0 unresolved trade gaps
+  (`status --json` → `integrity.valid`, `unresolved_gap_count == 0`).
+- `dataset build` succeeds with ≥500 rows; refit passes the F1 slope floor;
+  live forecasts from the new artifact show non-zero calibrated spread.
+
+---
+
+# Cycle 2 provider-audit addendum (2026-09-24, late)
+
+## Provider audit complete (Binance + HTX at KuCoin audit depth)
+
+Full findings and dispositions in `2026-09-24_cycle2_provider_audit.md`.
+Summary:
+
+- **P1 (HIGH, fixed):** Binance `_pump` silently dropped events on
+  `asyncio.QueueFull` — fail-open. Now mirrors the KuCoin fix: trade drops
+  record a `queue_drop_trade` continuity gap + `_unresolved_gaps`/`_queue_dropped_trades`
+  counters; book drops count + detail only (coalescible snapshots).
+- **P2 (MEDIUM, fixed):** Binance `health()` was missing the watchdog fields
+  (`last_ws_received_ms`, `queue_dropped_trades`, `queue_dropped_books`);
+  populated now, so runner watchdogs behave identically on both production
+  adapters. `_last_ws_received_ms` is maintained per WS frame in `_pump`.
+- **P3–P8:** documented/by-design (unrecoverable Binance raw-trade IDs are
+  already flagged fail-closed; HTX stays diagnostic-only with
+  `coverage_certifiable=False`; replay gapless). No changes.
+
+Regressions: `tests/test_v8_binance_provider.py` grew 3 tests
+(queue-full trade gap, book-drop count-without-gap, health watchdog fields).
+**Suite: 131 passed**, ruff clean.
+
+No model semantics changed → no identity bump (v8r2 still reserved for the
+calibrated-spread work after v6 data lands).
+
+**Session state update:** v6 capture ~2h in, healthy (verify with
+`./scripts/exchange-q status --run-id btcusdt-capture-dev-v6 --json` before
+any bootstrap attempt). Cycle-3 order of operations unchanged — resume at
+step 1 of the kickoff section above.
+
+---
+
+# v8 disqualified; repair tooling shipped + live-validated (2026-09-25 morning)
+
+## What happened to v8
+
+`btcusdt-capture-dev-v8` ran clean from 15:54:45 to 17:48 (~1h53m, ~50 MB,
+110 scoreable + 2 unscoreable + 1 cancelled slots, integrity valid) until a
+single `websocket_reconnect` episode at **14:17:20–14:18:02 UTC (42.4s)**.
+The supervisor detected the open gap ~3s after the reconnect completed,
+clean-stopped the run, and exited 3 (disqualification path — by design it
+never burns 9h on a run the dataset gate will reject). The coalescing fix
+from the v6 post-mortem is validated in production: v6's identical outage
+produced 5 unresolved rows; v8's produced exactly 1. Per RUNBOOK the run is
+quarantined; never bootstrap from it, never resume it.
+
+## Repair tooling shipped (stage 1 of the backfill design)
+
+`exchange_q/repair.py` + `continuity status|repair` CLI are implemented and
+were **live-exercised against the v8 database**:
+
+- Offline-only, refuses schema < 8, refuses while a writer lease is held,
+  refuses a running primary. Base DB never mutated except `recovery_attempts`
+  provenance rows; recovered trades go to a read-only overlay
+  (`<db>.overlay.sqlite3`) that `dataset build` ATTACHes via a TEMP VIEW
+  union (see the addendum in the design doc for why the original
+  in-place/slot-demotion plan was dropped).
+- Soundness: oldest-fetched-trade-must-predate-gap-start coverage test;
+  partial fetch ⇒ fail closed (no insert, gap unresolved, failed
+  `recovery_attempt` recorded).
+- Live result on v8: `status=failed` (histories no longer reach back ~11h),
+  exit 2, no overlay created. **Fail-closed behaved exactly as designed.**
+- The exercise caught two real bugs before they could corrupt evidence:
+  (1) CLI passed the *unbound* `_http_get_json` (TypeError at fetch time);
+  (2) REST history timestamps are **nanosecond-scale** — the coverage test
+  caught the mismatch only because fail-closed compares scales. Both fixed,
+  both pinned by regression tests (`test_cli_repair_passes_bound_rest_get`,
+  `test_history_nanosecond_timestamps_normalized`).
+
+Suite: **144 passed** (134 → 144: 8 repair acceptance tests + 2 regression
+tests), lint + compileall clean. Later the same morning: an end-to-end
+test (gap → repair → overlay → `dataset build`) caught a real
+**double-count bug** — a late-delivered base trade inside the gap exists
+in BOTH tables and `UNION ALL` counted it twice per label; the dataset
+view is now an anti-join preferring the overlay copy per PK (design doc
+addendum has the details). Suite: **145 passed**. v9 status at that
+point: connected, 0 gaps, 0 drops, first slot awaiting label.
+
+## Next actions (cycle 3, in order)
+
+1. **Relaunch the capture campaign as v9** (fresh DB + run id, single-run
+   rule):
+   ```bash
+   setsid nohup ./scripts/supervised_capture.sh v9 > /tmp/supervised_v9.log 2>&1 &
+   ```
+   The supervisor does the watching; do not edit it while it executes.
+2. When a v9 attempt reaches `diagnostic_limit` with 0 unresolved gaps
+   (exit 0), run the Cycle-3 order of operations with `v9` in place of
+   `v6` (re-certify 1h → bootstrap-pipeline all → spread gate check on the
+   smoke → preregistered powered soak).
+3. If a v9 attempt hits a *fresh* reconnect gap (gap end still within
+   KuCoin's histories horizon), `continuity repair` can now genuinely
+   recover it offline; the repaired corpus stays distinguishable via the
+   dataset manifest's `continuity_repair` block.
+4. v8's DB stays on disk as audit evidence + the reference example of
+   fail-closed repair; delete nothing.
+
+Standing rules unchanged: no orders ever, never tune against primary
+results, never weaken a gate, docs move with code, identity bump (v8r2)
+required for semantic model changes.
+
+## H6 gate closed: bootstrap now refuses gapped/repaired captures (2026-09-25)
+
+Re-reading `scripts/bootstrap-pipeline.sh` before the v9 bootstrap exposed a
+gap in the defense-in-depth: stage 1 had **no unresolved-gap check** —
+`dataset build` only refuses on *integrity* codes and silently SKIPS
+gap-overlapping windows, so the only thing that ever stopped a gapped
+capture at bootstrap was supervisor discipline (process control, not a
+gate). The earlier v6 note "dataset stage would refuse it anyway" was
+wrong, and H6's "explicitly added bootstrap rule" for repaired captures
+was never wired. Fixed in stage 1 of `bootstrap-pipeline.sh`:
+
+- **Gap gate:** count open `continuity_intervals` read-only; non-zero →
+  fail closed with the remedy (`continuity repair` for proven reconnect
+  gaps, or a clean capture). v8 (1 gap) is refused as intended.
+- **Repaired-capture gate:** overlay file present and
+  `ALLOW_REPAIRED_CAPTURE=1` not set → refuse, pointing at the opt-in;
+  the dataset manifest records overlay provenance either way, so an
+  accepted repaired corpus stays distinguishable from a gapless one.
+- All three paths exercised live (v8 refusal, simulated-overlay refusal,
+  v5-copy pass-through to the 500-row floor); the 15-row dry-run artifact
+  was deleted immediately, per the cycle-2 dry-run hygiene rule.
+- **Refinement found by the pinning tests:** the gap gate must count only
+  UNCOVERED gaps (open rows with no successful covering
+  `recovery_attempt`). A completed repair keeps its interval row open as
+  provenance by design, so counting raw open rows made the
+  `ALLOW_REPAIRED_CAPTURE=1` opt-in unreachable — the gate chain would
+  always refuse first. With coverage-aware counting, the full repaired-
+  corpus path (real repair → provenance kept → opt-in → dataset built →
+  500-row floor) passes, pinned end-to-end by
+  `tests/test_v8_bootstrap_gates.py` (runs the REAL script against
+  fixture captures; also covers corrupt-overlay refusal added to
+  `dataset build` via `repair.overlay_is_valid`).
+
+These are new gates, not weakened ones. The `v9` bootstrap procedure is
+unchanged: `./scripts/bootstrap-pipeline.sh runs/btcusdt-capture-dev-v9.sqlite3 v9 all`.
+Suite: **149 passed**, lint + compileall clean.
+
+## Coverage-semantics audit (2026-09-25, after the gate work)
+
+Checked every consumer of `continuity_intervals` and every unqualified
+`trades` query for consistency with the new gate semantics. Verdict: the
+two counting flavors are both correct for their contexts and must NOT be
+unified. **Raw open-gap counting** is the capture-time rule (supervisor
+disqualification, `unresolved_gap_count`, `continuity status` display):
+any open gap disqualifies a live run regardless of later repairability —
+strictest possible, by design. **Coverage-aware counting** is the
+post-hoc eligibility rule (bootstrap gap gate, `window_fully_repaired`,
+`repair_gap` episode selection): a gap covered by a successful
+recovery_attempt no longer blocks, because the repair provably restored
+it. `run_integrity` is unaffected on both fronts: it never reads
+continuity_intervals, and in `dataset build` it runs BEFORE the overlay
+ATTACH, so its `label_trade_count_mismatch` recount always compares
+live-recorded labels against base-only trades — repairs cannot create
+false mismatches (base trades are never mutated; only provenance rows are
+added). TEMP-VIEW shadowing is confined to `_build_dataset` (created
+after the integrity loop, on its own connection); the monitor, export,
+status, and the pre-run scoreable-fraction estimate all run view-less
+and see base evidence only. No action items.
+
+## Certification timing constraint + conditional cycle-4 plan (2026-09-25)
+
+**Timing:** the current certification went stale-bound at ~19.3h age
+(expiry ~4.7h before v9's expected `diagnostic_limit`). Re-certification
+CANNOT be pre-done — the 1h `provider-certify --duration-s 3600` soak must
+run **immediately at v9 completion**, or the study stage will refuse the
+manifest. Budget ~1h10m between v9 exit 0 and the bootstrap `all` run.
+
+**Conditional cycle-4 plan (written before v9 numbers exist; the v8r2
+pre-registration governs):**
+
+- **If v9 hits a gap** (supervisor exit 3): check gap age vs KuCoin
+  histories horizon. If recent enough that repair can prove coverage, run
+  `continuity repair` for real; if it succeeds, the corpus is eligible
+  ONLY via `ALLOW_REPAIRED_CAPTURE=1` and carries manifest provenance —
+  decide explicitly whether a repaired corpus is acceptable for the FIRST
+  calibrated refit (lean: no; prefer v10 attempt, use the repaired one
+  only as a secondary sanity corpus). If repair fails closed, relaunch as
+  v10 and log the attempt.
+- **H-A (fresh split healthy):** proceed exactly per the pre-registration:
+  smoke → spread gate → preregistered powered soak (foreground, fixed
+  stopping rule). Cycle 4's *analysis* deliverable is the first honest
+  comparative verdict through a non-degenerate artifact.
+- **H-B (split degenerates, full-corpus healthy):** v8r2 scoped to
+  calibration procedure only (walk-forward split first); raw-probability
+  changes remain v8r3 territory. Re-fit, re-smoke, then soak.
+- **H-C (full-corpus degeneracy):** stop everything; the model's raw
+  probability diversity is structurally broken — diagnose
+  `_raw_probability` parameterization with a fresh pre-registration
+  before ANY further soak spend.
+- In all branches: one soak per pre-registration; the spread check is a
+  branch selector, never a tuning signal; primary results are never a
+  tuning input.

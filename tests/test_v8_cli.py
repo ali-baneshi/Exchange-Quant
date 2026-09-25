@@ -2,6 +2,8 @@ import asyncio
 import json
 from argparse import Namespace
 
+import pytest
+
 from exchange_q.cli import _analysis_document, _doctor, _parser
 from exchange_q.domain import ForecastStatus
 from exchange_q.providers.base import ProviderHealth
@@ -1102,3 +1104,62 @@ def test_report_command_prints_human_verdict_for_blocked_run(tmp_path, capsys):
     output = capsys.readouterr().out
     assert "VERDICT: NO COMPARATIVE EVIDENCE" in output
     assert "HTX cannot certify capture continuity" in output
+
+
+def test_fit_rejects_degenerate_calibration_slope(tmp_path):
+    """Regression: a near-zero Platt slope collapses the calibrated forecast to
+    a constant probability, so primary artifacts must fail closed (F1)."""
+    from exchange_q import cli
+    from exchange_q.artifacts import load_artifact
+    from exchange_q.models import ModelArtifact, NormalizedBornModel
+    from exchange_q.domain import FeatureWindow
+
+    dataset = tmp_path / "dataset.json"
+    dataset.write_text(json.dumps(_calibration_dataset_rows()), encoding="utf-8")
+    artifact_path = tmp_path / "artifact.json"
+    cli._fit_artifact(str(dataset), str(artifact_path), purpose="primary")
+    healthy = load_artifact(str(artifact_path))
+    assert healthy.calibration_slope >= cli.PRIMARY_MIN_CALIBRATION_SLOPE
+
+    degenerate_path = tmp_path / "degenerate.json"
+    save = ModelArtifact(
+        "normalized_born_v1",
+        healthy.parameters,
+        healthy.development_rows,
+        baseline_parameters=healthy.baseline_parameters,
+        purpose="primary",
+        dataset_hash=healthy.dataset_hash,
+        development_start_ms=healthy.development_start_ms,
+        development_end_ms=healthy.development_end_ms,
+        calibration_rows=healthy.calibration_rows,
+        calibration_intercept=healthy.calibration_intercept,
+        calibration_slope=1.46e-07,
+        calibration_status="fitted",
+    )
+    from exchange_q.artifacts import save_artifact
+
+    save_artifact(str(degenerate_path), save)
+    model = NormalizedBornModel()
+    rows = _calibration_dataset_rows()
+    low = model.predict(FeatureWindow.from_record(rows[0]["feature"]), save)
+    high = model.predict(FeatureWindow.from_record(rows[1]["feature"]), save)
+    # The defect being guarded against: every window collapses to one constant.
+    assert abs(low.probability_buy - high.probability_buy) < 1e-5
+    _fit_with_degenerate_split(cli, dataset, tmp_path)
+
+
+def _fit_with_degenerate_split(cli, dataset, tmp_path):
+    """Force a degenerate calibration by making raw probabilities constant on
+    the calibration split, exercising the slope floor inside _fit_artifact."""
+    rows = json.loads(dataset.read_text(encoding="utf-8"))
+    # Collapse feature diversity on the last 20% (the calibration split) so the
+    # fitted Platt slope degenerates toward zero.
+    for row in rows[400:]:
+        row["feature"]["signed_imbalance"] = 0.0
+        row["feature"]["buy_ratio"] = 0.5
+        row["feature"]["buy_count"] = 5
+        row["feature"]["sell_count"] = 5
+    collapsed = tmp_path / "collapsed.json"
+    collapsed.write_text(json.dumps(rows), encoding="utf-8")
+    with pytest.raises(ValueError, match="non-degenerate"):
+        cli._fit_artifact(str(collapsed), str(tmp_path / "collapsed-artifact.json"), purpose="primary")

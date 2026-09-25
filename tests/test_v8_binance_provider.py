@@ -1,8 +1,10 @@
 import asyncio
+import json
 
 import pytest
 
 from exchange_q.providers.binance_ws import BinanceDepthBook, BinanceSequencedProvider
+from exchange_q.capture import CaptureHooks
 
 
 def test_depth_book_resync_after_gap():
@@ -72,3 +74,85 @@ def test_duplicate_trade_id_is_ignored():
         )
     )
     assert events == []
+
+
+class _FullSocket:
+    """Yields N JSON-encoded messages; the queue under test is full."""
+
+    def __init__(self, messages):
+        self._messages = [json.dumps(m) for m in messages]
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        if not self._messages:
+            raise StopAsyncIteration
+        return self._messages.pop(0)
+
+
+def test_pump_records_gap_when_trade_queue_full():
+    recorded_gaps = []
+
+    def _record(stream_kind, start_ms, end_ms, *, complete, first_sequence, last_sequence, reasons):
+        recorded_gaps.append(
+            (stream_kind, start_ms, end_ms, complete, first_sequence, last_sequence, reasons)
+        )
+
+    provider = BinanceSequencedProvider(
+        rest_get=lambda *_args, **_kwargs: {"serverTime": 1},
+        capture_hooks=CaptureHooks(record_continuity_gap=_record),
+    )
+    provider._symbol = "btcusdt"
+    provider._queue = asyncio.Queue(maxsize=1)
+    provider._last_trade_id = 10
+    provider._trade_watermark_ms = 500
+    queue = provider._queue
+    queue.put_nowait({"e": "trade", "t": 11, "T": 501, "m": False, "p": "100", "q": "1"})
+    overflow = [
+        {"stream": "btcusdt@trade", "data": {"e": "trade", "t": 12, "T": 502, "m": True, "p": "101", "q": "1"}},
+        {"stream": "btcusdt@trade", "data": {"e": "trade", "t": 13, "T": 503, "m": False, "p": "102", "q": "1"}},
+    ]
+    asyncio.run(provider._pump(_FullSocket(overflow), queue))
+    assert provider._queue_dropped_trades == 2
+    assert provider._unresolved_gaps == 2
+    assert provider.health().queue_dropped_trades == 2
+    assert provider.health().last_ws_received_ms is not None
+    assert len(recorded_gaps) == 2
+    first, second = recorded_gaps
+    assert first[0] == "trades"
+    assert first[1] == 500
+    assert first[3] is False
+    assert first[4] == 11
+    assert first[5] == 12
+    assert first[6] == ("queue_drop_trade",)
+    assert second[5] == 13
+    assert provider._detail.startswith("queue_drop_trade")
+
+
+def test_pump_counts_book_drop_without_gap():
+    provider = BinanceSequencedProvider(rest_get=lambda *_args, **_kwargs: {"serverTime": 1})
+    provider._symbol = "btcusdt"
+    provider._queue = asyncio.Queue(maxsize=1)
+    queue = provider._queue
+    queue.put_nowait({"stream": "btcusdt@depth", "data": {"e": "depthUpdate", "U": 1, "u": 2}})
+    overflow = [
+        {"stream": "btcusdt@depth", "data": {"e": "depthUpdate", "U": 2, "u": 3, "E": 600}},
+        {"stream": "btcusdt@depth", "data": {"e": "depthUpdate", "U": 3, "u": 4, "E": 601}},
+    ]
+    asyncio.run(provider._pump(_FullSocket(overflow), queue))
+    assert provider._queue_dropped_books == 2
+    assert provider._unresolved_gaps == 0
+    assert provider.health().queue_dropped_books == 2
+    assert provider._detail.startswith("queue_drop_book")
+
+
+def test_health_reports_queue_and_watchdog_fields():
+    provider = BinanceSequencedProvider(rest_get=lambda *_args, **_kwargs: {"serverTime": 1})
+    provider._last_ws_received_ms = 1234
+    provider._queue_dropped_trades = 1
+    provider._queue_dropped_books = 2
+    health = provider.health()
+    assert health.last_ws_received_ms == 1234
+    assert health.queue_dropped_trades == 1
+    assert health.queue_dropped_books == 2

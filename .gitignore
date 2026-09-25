@@ -19,6 +19,10 @@ live_smoke_*.log
 .live_quantum_v3.lock
 .live_quantum_v5.lock
 
+# Bundled desktop client / app images
+.freebuff/
+Freebuff-*.AppImage
+
 # OS files
 .DS_Store
 Thumbs.db

@@ -322,6 +322,7 @@ class V7Store:
             )
 
     def heartbeat(self, run_id: str, owner_id: str) -> None:
+        self._require_writable()
         cursor = self.connection.execute(
             "UPDATE leases SET heartbeat_ms = ? WHERE run_id = ? AND owner_id = ?",
             (int(time.time() * 1000), run_id, owner_id),
@@ -330,6 +331,7 @@ class V7Store:
             raise RuntimeError("writer lease was lost")
 
     def release_lease(self, run_id: str, owner_id: str) -> None:
+        self._require_writable()
         self.connection.execute(
             "DELETE FROM leases WHERE run_id = ? AND owner_id = ?", (run_id, owner_id)
         )
@@ -736,6 +738,14 @@ class V7Store:
             if label["trade_count"] < manifest["minimum_label_trades"]:
                 raise ValueError("eligible row does not meet the minimum trade count")
         return parsed_rows
+
+    def run_manifest(self, run_id: str) -> dict[str, Any]:
+        row = self.connection.execute(
+            "SELECT manifest_json FROM runs WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        if row is None:
+            raise KeyError(run_id)
+        return json.loads(row["manifest_json"])
 
     def run_integrity(self, run_id: str) -> dict[str, Any]:
         run = self.connection.execute(
@@ -1204,6 +1214,45 @@ class V7Store:
         last_sequence: int | None = None,
         reasons: tuple[str, ...] = (),
     ) -> None:
+        if "websocket_reconnect" in reasons:
+            # One outage can be reported by several reconnect attempts as each
+            # handshake times out and the outer loop retries. Extend the open
+            # episode instead of stacking duplicate rows: the evidence is
+            # preserved (unresolved window still covers every failed attempt
+            # and the retry sleep), the run still fails closed, and the
+            # post-mortem sees one row per outage instead of one row per
+            # handshake attempt. Only websocket_reconnect episodes coalesce;
+            # drop-type gaps keep their per-event granularity.
+            existing = self.connection.execute(
+                """
+                SELECT interval_id, start_ms FROM continuity_intervals
+                WHERE provider = ? AND symbol = ? AND stream_kind = ?
+                  AND complete = 0
+                  AND reasons_json = ?
+                  AND start_ms <= ? AND end_ms >= ?
+                ORDER BY interval_id DESC LIMIT 1
+                """,
+                (
+                    provider,
+                    symbol,
+                    stream_kind,
+                    json.dumps(["websocket_reconnect"]),
+                    end_ms,
+                    start_ms,
+                ),
+            ).fetchone()
+            if existing is not None:
+                self.connection.execute(
+                    """
+                    UPDATE continuity_intervals
+                    SET end_ms = MAX(end_ms, ?),
+                        first_sequence = COALESCE(first_sequence, ?),
+                        last_sequence = COALESCE(?, last_sequence)
+                    WHERE interval_id = ?
+                    """,
+                    (end_ms, first_sequence, last_sequence, existing[0]),
+                )
+                return
         self.connection.execute(
             """
             INSERT INTO continuity_intervals(
@@ -1257,6 +1306,57 @@ class V7Store:
             parameters.append(stream_kind)
         row = self.connection.execute(f"{query} LIMIT 1", parameters).fetchone()
         return row is not None
+
+    def window_fully_repaired(
+        self,
+        provider: str,
+        symbol: str,
+        start_ms: int,
+        end_ms: int,
+    ) -> bool:
+        """True when every unresolved gap overlapping the window is a
+        websocket_reconnect episode with a successful overlay repair recorded.
+        Any overlapping unresolved gap of another kind (queue drops, late
+        events, depth gaps) keeps the window excluded — only reconnect
+        episodes are overlay-repairable, so the gate can only widen for
+        exactly the defect class the repair provably covers.
+
+        The provenance check matches a successful recovery_attempt whose recorded
+        missing_from/missing_to COVERS the gap (attempt may reach wider than the
+        final coalesced episode bounds — attempts are recorded against the
+        episode known at repair time). Coverage of the gap itself implies
+        coverage of the gap portion of any window, so this does not depend on
+        the caller's window bounds.
+        """
+        if self.schema_version < 8:
+            return False
+        gaps = self.connection.execute(
+            """
+            SELECT start_ms, end_ms, reasons_json FROM continuity_intervals
+            WHERE provider = ? AND symbol = ? AND complete = 0
+              AND start_ms < ? AND end_ms > ?
+            """,
+            (provider, symbol, end_ms, start_ms),
+        ).fetchall()
+        if not gaps:
+            return False
+        reconnect_reasons = json.dumps(["websocket_reconnect"])
+        for gap in gaps:
+            if gap["reasons_json"] != reconnect_reasons:
+                return False
+            covered = self.connection.execute(
+                """
+                SELECT 1 FROM recovery_attempts
+                WHERE provider = ? AND symbol = ? AND stream_kind = 'trades'
+                  AND status = 'success'
+                  AND missing_from <= ? AND missing_to >= ?
+                LIMIT 1
+                """,
+                (provider, symbol, gap["start_ms"], gap["end_ms"]),
+            ).fetchone()
+            if covered is None:
+                return False
+        return True
 
     def save_provider_certification(
         self,

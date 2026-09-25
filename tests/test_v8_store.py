@@ -308,3 +308,89 @@ def test_export_includes_capture_ledger_and_raw_stream_summary(tmp_path):
         assert raw["books"]["count"] == 1
     finally:
         store.close()
+
+
+def test_websocket_reconnect_gaps_coalesce_per_episode(tmp_path):
+    # v6 failure mode: one KuCoin outage was reported by four consecutive
+    # handshake attempts, stacking four unresolved rows with identical starts
+    # and growing ends. The open episode must widen, not duplicate.
+    store = V7Store(str(tmp_path / "coalesce.sqlite3"))
+    try:
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 1000, 1100,
+            complete=False, first_sequence=10, last_sequence=10,
+            reasons=("websocket_reconnect",),
+        )
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 1000, 1400,
+            complete=False, first_sequence=10, last_sequence=10,
+            reasons=("websocket_reconnect",),
+        )
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 1000, 1700,
+            complete=False, first_sequence=10, last_sequence=10,
+            reasons=("websocket_reconnect",),
+        )
+        rows = store.connection.execute(
+            """
+            SELECT start_ms, end_ms, first_sequence, last_sequence
+            FROM continuity_intervals WHERE stream_kind = 'trades'
+            """
+        ).fetchall()
+        assert len(rows) == 1
+        assert rows[0][0] == 1000
+        assert rows[0][1] == 1700
+        assert rows[0][2] == 10 and rows[0][3] == 10
+        assert store.unresolved_gap_count("kucoin-sequenced", "btcusdt") == 1
+    finally:
+        store.close()
+
+
+def test_distinct_outages_and_other_reasons_do_not_coalesce(tmp_path):
+    store = V7Store(str(tmp_path / "separate.sqlite3"))
+    try:
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 1000, 1100,
+            complete=False, reasons=("websocket_reconnect",),
+        )
+        # Disjoint episode later in the run: must be its own row.
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 5000, 5200,
+            complete=False, reasons=("websocket_reconnect",),
+        )
+        # Drop-type evidence keeps per-event granularity even when overlapping.
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 1050, 1150,
+            complete=False, first_sequence=11, last_sequence=11,
+            reasons=("queue_drop_trade",),
+        )
+        rows = store.connection.execute(
+            "SELECT start_ms, end_ms, reasons_json FROM continuity_intervals ORDER BY start_ms"
+        ).fetchall()
+        assert [(r[0], r[1]) for r in rows] == [(1000, 1100), (1050, 1150), (5000, 5200)]
+        assert store.unresolved_gap_count("kucoin-sequenced", "btcusdt") == 3
+    finally:
+        store.close()
+
+
+def test_coalesced_episode_never_reduces_unresolved_window(tmp_path):
+    # A retry reporting a window that starts later must not clip the episode:
+    # the union of the reported intervals stays covered.
+    store = V7Store(str(tmp_path / "union.sqlite3"))
+    try:
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 1000, 2000,
+            complete=False, reasons=("websocket_reconnect",),
+        )
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 1500, 1800,
+            complete=False, reasons=("websocket_reconnect",),
+        )
+        rows = store.connection.execute(
+            "SELECT start_ms, end_ms FROM continuity_intervals"
+        ).fetchall()
+        assert [(r[0], r[1]) for r in rows] == [(1000, 2000)]
+        assert store.interval_has_unresolved_gap("kucoin-sequenced", "btcusdt", 1000, 2000)
+        assert store.interval_has_unresolved_gap("kucoin-sequenced", "btcusdt", 1600, 1900)
+    finally:
+        store.close()
