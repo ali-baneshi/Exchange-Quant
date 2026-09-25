@@ -746,3 +746,15 @@ backfill design) and monitor polish rank lower.
   default MUST be "stop and record" — silence is where direction-shopping
   hides.
 - Suite 164 → 166. v9: still running, healthy, ~5.2h in at last check.
+
+## Addendum 5 (2026-09-25): R-4 closed — fit-side provenance gate (hardening-23)
+
+- `fit --purpose primary` now requires dataset provenance:
+  `source.integrity_validated: true`, sequenced `source.provider`, non-empty
+  `source.runs`, and `integrity_fully_valid: true` on any run declaring
+  `mode=primary` (dataset build now records the flag per run). Bare JSON
+  lists are refused outright for primary purpose; diagnostic_fixture fits
+  are unchanged. The last "hand-crafted corpus enters the primary path"
+  route from red-team finding R-4 is closed.
+- Suite 166 → **167**. Red-team report updated to CLOSED for R-4.
+- v9 at addendum time: running, 184 scoreable, 0 errors, ~5.8h in.
