@@ -630,6 +630,34 @@ def test_stop_run_force_path_cancels_open_slots(tmp_path, monkeypatch):
         store.close()
 
 
+def _validated_primary_dataset(rows, *, run_mode="diagnostic"):
+    """Wrap rows in the provenance envelope `fit --purpose primary` requires
+    (R-4, hardening-23): primary fits must trace to an integrity-validated
+    sequenced capture."""
+    import hashlib as _hashlib
+
+    return {
+        "dataset_hash": _hashlib.sha256(
+            json.dumps(rows, sort_keys=True).encode()
+        ).hexdigest(),
+        "source": {
+            "capture_database": "runs/capture.sqlite3",
+            "provider": "kucoin-sequenced",
+            "symbol": "btcusdt",
+            "runs": [
+                {
+                    "run_id": "capture-run",
+                    "mode": run_mode,
+                    "provider": "kucoin-sequenced",
+                    "integrity_fully_valid": True,
+                }
+            ],
+            "integrity_validated": True,
+        },
+        "rows": rows,
+    }
+
+
 def _calibration_dataset_rows(count=500):
     rows = []
     for index in range(count):
@@ -669,7 +697,10 @@ def test_fit_calibrates_on_split_and_analyze_reports_availability(tmp_path):
     from exchange_q.runner import LiveRunner
 
     dataset = tmp_path / "dataset.json"
-    dataset.write_text(json.dumps(_calibration_dataset_rows()), encoding="utf-8")
+    dataset.write_text(
+        json.dumps(_validated_primary_dataset(_calibration_dataset_rows())),
+        encoding="utf-8",
+    )
     output = tmp_path / "artifact.json"
     artifact, row_count = cli._fit_artifact(str(dataset), str(output), purpose="primary")
     assert row_count == 500
@@ -976,7 +1007,12 @@ def test_dataset_build_records_capture_provenance(tmp_path):
     assert source["symbol"] == "btcusdt"
     assert source["integrity_validated"] is True
     assert source["runs"] == [
-        {"run_id": "capture-run", "mode": "diagnostic", "provider": "kucoin-sequenced"}
+        {
+            "run_id": "capture-run",
+            "mode": "diagnostic",
+            "provider": "kucoin-sequenced",
+            "integrity_fully_valid": True,
+        }
     ]
     assert payload["rows"]
 
@@ -1115,7 +1151,10 @@ def test_fit_rejects_degenerate_calibration_slope(tmp_path):
     from exchange_q.domain import FeatureWindow
 
     dataset = tmp_path / "dataset.json"
-    dataset.write_text(json.dumps(_calibration_dataset_rows()), encoding="utf-8")
+    dataset.write_text(
+        json.dumps(_validated_primary_dataset(_calibration_dataset_rows())),
+        encoding="utf-8",
+    )
     artifact_path = tmp_path / "artifact.json"
     cli._fit_artifact(str(dataset), str(artifact_path), purpose="primary")
     healthy = load_artifact(str(artifact_path))
@@ -1151,7 +1190,8 @@ def test_fit_rejects_degenerate_calibration_slope(tmp_path):
 def _fit_with_degenerate_split(cli, dataset, tmp_path):
     """Force a degenerate calibration by making raw probabilities constant on
     the calibration split, exercising the slope floor inside _fit_artifact."""
-    rows = json.loads(dataset.read_text(encoding="utf-8"))
+    payload = json.loads(dataset.read_text(encoding="utf-8"))
+    rows = payload["rows"] if isinstance(payload, dict) and "rows" in payload else payload
     # Collapse feature diversity on the last 20% (the calibration split) so the
     # fitted Platt slope degenerates toward zero.
     for row in rows[400:]:
@@ -1160,6 +1200,6 @@ def _fit_with_degenerate_split(cli, dataset, tmp_path):
         row["feature"]["buy_count"] = 5
         row["feature"]["sell_count"] = 5
     collapsed = tmp_path / "collapsed.json"
-    collapsed.write_text(json.dumps(rows), encoding="utf-8")
+    collapsed.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError, match="non-degenerate"):
         cli._fit_artifact(str(collapsed), str(tmp_path / "collapsed-artifact.json"), purpose="primary")

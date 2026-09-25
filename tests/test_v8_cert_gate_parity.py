@@ -186,6 +186,88 @@ def test_run_rejects_study_timing_drift(tmp_path, capsys):
     assert "frozen runtime policy" in capsys.readouterr().err
 
 
+def test_primary_fit_refuses_undocumented_dataset(tmp_path):
+    """R-4 (pre-registration red team, hardening-23): `fit --purpose primary`
+    must refuse datasets that cannot trace their rows to an integrity-
+    validated sequenced capture — a bare JSON list, a validated-but-
+    undocumented build, or a diagnostic capture masquerading as primary."""
+    import hashlib
+
+    from exchange_q.cli import _fit_artifact
+
+    # Deterministic pseudo-random labels (seeded LCG): real signal + noise so
+    # both logistic and Born fits converge on normally-conditioned data.
+    seed = 7
+    rows = []
+    for i in range(500):
+        seed = (seed * 1103515245 + 12345) % (2**31)
+        u = seed / (2**31)
+        buy = 15 + int(u * 11)  # 15..25 buys of 40
+        rows.append(
+            {
+                "feature": {
+                    "start_ms": 1_000_000 + i * 60_000,
+                    "end_ms": 1_030_000 + i * 60_000,
+                    "trade_count": 40,
+                    "buy_count": buy,
+                    "sell_count": 40 - buy,
+                    "buy_ratio": buy / 40,
+                    "signed_imbalance": 0.1,
+                    "spread": 0.001,
+                    "volatility": 0.0001,
+                },
+                "buy_count": buy,
+                "total_count": 40,
+            }
+        )
+
+    def _write_dataset(name, payload):
+        path = tmp_path / name
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return str(path)
+
+    bare_list = _write_dataset("bare-list.json", rows)
+    with pytest.raises(ValueError, match="integrity_validated"):
+        _fit_artifact(bare_list, str(tmp_path / "out1.json"), purpose="primary")
+
+    documented = {
+        "dataset_hash": hashlib.sha256(
+            json.dumps(rows, sort_keys=True).encode()
+        ).hexdigest(),
+        "source": {
+            "capture_database": "runs/x.sqlite3",
+            "provider": "kucoin-sequenced",
+            "symbol": "btcusdt",
+            "runs": [{"run_id": "r", "mode": "diagnostic", "provider": "kucoin-sequenced"}],
+            "integrity_validated": True,
+        },
+        "rows": rows,
+    }
+    documented_path = _write_dataset("documented.json", documented)
+    artifact, _row_count = _fit_artifact(
+        documented_path, str(tmp_path / "out2.json"), purpose="primary"
+    )
+    assert artifact.purpose == "primary"
+
+    masquerade = {
+        **documented,
+        "source": {
+            **documented["source"],
+            "runs": [
+                {
+                    "run_id": "r",
+                    "mode": "primary",
+                    "provider": "kucoin-sequenced",
+                    "integrity_fully_valid": False,
+                }
+            ],
+        },
+    }
+    masquerade_path = _write_dataset("masquerade.json", masquerade)
+    with pytest.raises(ValueError, match="integrity_fully_valid"):
+        _fit_artifact(masquerade_path, str(tmp_path / "out3.json"), purpose="primary")
+
+
 def test_run_rejects_corrupt_certification_json_cleanly(tmp_path, capsys):
     _write_artifact(tmp_path)
     (tmp_path / "cert.json").write_text("{not json", encoding="utf-8")

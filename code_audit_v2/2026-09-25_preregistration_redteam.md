@@ -52,16 +52,22 @@ cert is a PRE-condition (capture continuity competence at start), not a
 continuity guarantee (the run's own gap gates cover that). Accepted; the
 run-time fail-closed machinery is the actual in-soak defense.
 
-## R-4 — "no certified development rows" fallback abuse (LOW, defended)
+## R-4 — "no certified development rows" fallback abuse (MEDIUM, CLOSED
+in hardening-23)
 
 A gapped/degenerate capture yields `parser.error` from dataset build. The
 only in-code escape is a repaired corpus with `ALLOW_REPAIRED_CAPTURE=1`,
-which the pre-registration excludes. The remaining escape is operator
-discipline — documented here so the audit trail names it: **an operator
-hand-crafting a dataset JSON from a quarantined capture and pointing `fit`
-at it is outside every gate.** Defense-in-depth note for a future cycle: fit
-could re-verify a manifest in `development_dataset` (bootstrap always passes
-one); flagged, not implemented now.
+which the pre-registration excludes. The remaining escape was operator
+discipline: **an operator hand-crafting a dataset JSON from a quarantined
+capture and pointing `fit` at it was outside every gate.** CLOSED: `fit
+--purpose primary` now requires `source.integrity_validated is true`,
+`source.provider` ∈ sequenced providers, and every `source.runs[].mode` to
+declare its truth (mode=primary rows are refused unless every integrity
+code including `label_trade_count_mismatch` was valid at build time);
+bootstrap-produced datasets carry all three and pass unchanged, while a
+bare JSON list — the only format a hand-rolled file could silently use
+before — is refused outright. Regression:
+`test_primary_fit_refuses_undocumented_dataset`.
 
 ## R-5 — Spread-gate gaming (LOW, defended)
 
@@ -85,7 +91,8 @@ soaks; flagged, not implemented.
 ## Verdict
 
 The control set survives adversarial reading with one real decision-tree hole
-(R-2, closed by H-D) and one genuine parameter-freedom hole (R-1, closed by
-bootstrap pinning + doctor/run cross-check). Remaining exposures require
+(R-2, closed by H-D), one genuine parameter-freedom hole (R-1, closed by
+bootstrap pinning + doctor/run cross-check), and one corpus-provenance hole
+(R-4, closed by fit-side manifest verification). Remaining exposures require
 deliberate operator fraud rather than drift — named here so that future
 audits check for them by pattern, not by memory.

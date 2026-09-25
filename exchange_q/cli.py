@@ -555,6 +555,40 @@ def _fit_artifact(
         rows = payload
         with open(dataset, "rb") as handle:
             dataset_hash = hashlib.sha256(handle.read()).hexdigest()
+    if purpose == "primary":
+        # R-4 (pre-registration red team): a primary fit must be able to trace
+        # its rows to an integrity-validated sequenced capture. A bare JSON
+        # list carries no provenance and is refused outright; a documented
+        # dataset must declare a validated build and honest run modes.
+        source = payload.get("source") if isinstance(payload, dict) else None
+        if not isinstance(source, dict) or source.get("integrity_validated") is not True:
+            raise ValueError(
+                "primary artifacts require a dataset with provenance: "
+                "source.integrity_validated must be true (build it with "
+                "'exchange-q dataset build' from a certified capture)"
+            )
+        if source.get("provider") not in SEQUENCED_PROVIDERS:
+            raise ValueError(
+                "primary artifacts require a dataset built from a sequenced "
+                f"provider (got: {source.get('provider')!r})"
+            )
+        declared_runs = source.get("runs") or []
+        if not declared_runs:
+            raise ValueError(
+                "primary artifacts require a dataset that names its capture "
+                "runs (source.runs is empty)"
+            )
+        for declared_run in declared_runs:
+            if declared_run.get("mode") == "primary" and not declared_run.get(
+                "integrity_fully_valid", False
+            ):
+                raise ValueError(
+                    f"capture run {declared_run.get('run_id')!r} declares "
+                    "mode=primary but not integrity_fully_valid; a primary "
+                    "artifact requires fully valid primary captures (a "
+                    "diagnostic capture with label-recount drift must not "
+                    "masquerade as primary evidence)"
+                )
     if purpose == "primary" and len(rows) < PRIMARY_MIN_ROWS:
         raise ValueError(
             f"primary artifacts require at least {PRIMARY_MIN_ROWS} certified "
@@ -1186,6 +1220,12 @@ def _build_dataset(parser, args) -> int:
                     "run_id": run_row["run_id"],
                     "mode": run_manifest.get("mode", "diagnostic"),
                     "provider": run_provider,
+                    # R-4: `label_trade_count_mismatch` is deliberately
+                    # non-blocking above (offline recount uses raw trades),
+                    # but a run whose integrity was NOT fully clean must
+                    # declare that here so `fit --purpose primary` can refuse
+                    # to treat it as primary-grade evidence.
+                    "integrity_fully_valid": not integrity.get("error_codes"),
                 }
             )
         overlay_file = repair.overlay_path_for(args.capture_database)
