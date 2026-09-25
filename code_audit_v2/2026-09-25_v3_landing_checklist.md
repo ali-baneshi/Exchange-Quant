@@ -1,8 +1,9 @@
 # v3 adapter-revision landing checklist (staged 2026-09-25, NOT yet landed)
 
-**Branch:** `adapter-v3-gap-semantics` (tip `debfbac`, staged via worktree
+**Branch:** `adapter-v3-gap-semantics` (tip `3bb6eee` = `hardening-19` A3+A2
+adapter bump + `hardening-21` prompt-close A4 fix; staged via worktree
 `.v3-worktree/`, which is excluded from `git status` via `.git/info/exclude`).
-**State at cut: 157 tests passed, ruff + compileall clean.** Contents: `hardening-19` —
+**State: 158 tests passed, ruff + compileall clean.** Contents: `hardening-19` —
 audit A3 (reconnect-gap start bound to the TRADE watermark, book-anchor fallback
 for pre-trade breaks preserved), audit A2 (`late_event_crossed_boundary` records
 in both modes, late check kept first per the documented classification
@@ -29,8 +30,8 @@ coalescing, and diagnostic-mode late-event recording.
    hardening-20's `_certification_defects` refactor touches
    `cli.py::_validate_certification` and different test files — but re-run
    the full suite regardless.
-2. `make test && make lint && make compile` (expect 164 + 3 branch tests =
-   167 passed; the branch adds 3 net-new tests on top of the 157 base).
+2. `make test && make lint && make compile` (expect 164 + 4 branch tests =
+   168 passed; the branch adds 4 net-new tests on top of its 158 base).
 3. Re-certify UNDER V3: `./scripts/exchange-q provider-certify --provider
    kucoin-sequenced --symbol btcusdt --duration-s 3600 --output
    certifications/kucoin-btcusdt.json` — the certification records the adapter
@@ -59,5 +60,5 @@ coalescing, and diagnostic-mode late-event recording.
 
 ## Rollback
 
-Single `git revert debfbac` restores v2 semantics; no data migration exists or
+`git revert 3bb6eee debfbac` restores v2 semantics; no data migration exists or
 is needed (gap rows are append-only evidence under either revision).

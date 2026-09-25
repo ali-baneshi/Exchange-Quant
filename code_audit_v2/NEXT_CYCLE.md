@@ -697,3 +697,23 @@ backfill design) and monitor polish rank lower.
   prompt exit) remains the last open item; candidate to fold into the v3
   landing if desired, otherwise cycle 6.
 - v9 health at addendum time: running, 160 scoreable, 0 errors, ~3.2h in.
+
+## Addendum 2 (2026-09-25 ~04:40 UTC): A4 closed on the v3 branch
+
+- `hardening-21` (branch `adapter-v3-gap-semantics`, tip now `3bb6eee`):
+  prompt close during pre-connection and welcome phases. `_next_envelope`'s
+  no-queue wait loop and `_wait_for_welcome` both honor `close()` now —
+  previously a stop during the pre-connection window exited only via the
+  ~120 s stall watchdog, and a hung welcome kept the generator alive for
+  the full 10 s handshake timeout. Shutdown promptness only; no gap,
+  capture, or label semantics change. Branch suite: 158 passed
+  (164 + 4 net-new expected post-merge).
+- **The cycle-4 audit is now fully dispositioned**: A3/A2 staged (hardening-19),
+  A4 staged (hardening-21), A5/A7/A8 landed (hardening-18), A1 documented,
+  certification-gate parity landed (hardening-20); remaining items are
+  documented no-changes.
+- The v3 landing checklist (`2026-09-25_v3_landing_checklist.md`) is updated
+  for the new tip, the 168-expected post-merge count, and the two-revert
+  rollback path.
+- v9 at addendum time: running, 166 scoreable, 0 errors, ~4.5h in. Landing
+  the branch remains gated on v9 reaching a terminal state.
