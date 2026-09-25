@@ -113,7 +113,13 @@ class HtxWebSocketProvider:
         self._closed = True
         self._connected = False
         if self._socket is not None:
-            await self._socket.close()
+            # B4 (cycle-5 audit): bound teardown like the other adapters so a
+            # hung socket close cannot stall the runner's finally block.
+            try:
+                await asyncio.wait_for(self._socket.close(), timeout=5.0)
+            except Exception:  # noqa: BLE001 — teardown must never raise
+                pass
+            self._socket = None
 
     def health(self) -> ProviderHealth:
         return ProviderHealth(

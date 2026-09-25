@@ -19,7 +19,7 @@ from exchange_q.providers.base import ProviderHealth
 
 class BinanceSequencedProvider:
     name = "binance-sequenced"
-    adapter_revision = "binance-spot-sequenced-v1"
+    adapter_revision = "binance-spot-sequenced-v2"
     stream_endpoint = "wss://stream.binance.com:9443/stream"
     rest_endpoint = "https://api.binance.com"
     book_depth_levels = 1000
@@ -138,6 +138,26 @@ class BinanceSequencedProvider:
                 self._detail = f"{type(exc).__name__}: {exc}"
                 self._connected = False
                 self._reconnects += 1
+                # B1 (cycle-5 audit): a session break with prior trade activity
+                # is a certifiable continuity defect — the stream may have
+                # missed trades while down, and Binance raw trade IDs give no
+                # way to prove otherwise. Record the gap so the supervisor
+                # disqualifies and `_resolve` gate-checks it, exactly as
+                # KuCoin does; absence of this record made Binance captures
+                # FAIL OPEN on reconnects.
+                if self._symbol and self._trade_watermark_ms is not None:
+                    end_ms = max(self._trade_watermark_ms, int(time.time() * 1000))
+                    self._unresolved_gaps += 1
+                    self._record_gap(
+                        self._symbol,
+                        "trades",
+                        self._trade_watermark_ms,
+                        end_ms,
+                        complete=False,
+                        first_sequence=self._last_trade_id,
+                        last_sequence=self._last_trade_id,
+                        reasons=("websocket_reconnect",),
+                    )
                 if not self._closed:
                     await asyncio.sleep(min(30.0, 2.0 ** min(self._reconnects, 5)))
             finally:

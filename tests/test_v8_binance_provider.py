@@ -156,3 +156,104 @@ def test_health_reports_queue_and_watchdog_fields():
     assert health.last_ws_received_ms == 1234
     assert health.queue_dropped_trades == 1
     assert health.queue_dropped_books == 2
+
+
+def test_session_break_records_websocket_reconnect_gap():
+    """B1 (cycle-5 audit, adapter v2): a session break after trade activity
+    records a websocket_reconnect trades gap — Binance captures must fail
+    closed on reconnects exactly like KuCoin ones, instead of looking clean
+    (unresolved_gaps == 0) while the stream was down."""
+    recorded_gaps = []
+
+    def _record(stream_kind, start_ms, end_ms, *, complete, first_sequence, last_sequence, reasons):
+        recorded_gaps.append(
+            (stream_kind, start_ms, end_ms, complete, first_sequence, last_sequence, reasons)
+        )
+
+    provider = BinanceSequencedProvider(
+        rest_get=lambda *_args, **_kwargs: {"serverTime": 1},
+        capture_hooks=CaptureHooks(record_continuity_gap=_record),
+    )
+    provider._symbol = "btcusdt"
+    provider._trade_watermark_ms = 900
+    provider._last_trade_id = 42
+
+    class _ReconnectContext:
+        async def __aenter__(self):
+            provider._closed = True  # one attempt only; except handler still runs
+            raise OSError("connection reset")
+
+        async def __aexit__(self, *_args):
+            return None
+
+    def _connect(*_args, **_kwargs):
+        return _ReconnectContext()
+
+    import websockets as _websockets
+
+    original_connect = _websockets.connect
+    _websockets.connect = _connect
+    try:
+        async def _drive():
+            generator = provider.events("btcusdt")
+            try:
+                await generator.__anext__()
+            except (StopAsyncIteration, RuntimeError, OSError):
+                pass
+
+        asyncio.run(_drive())
+    finally:
+        _websockets.connect = original_connect
+
+    assert provider._unresolved_gaps == 1
+    trades_gaps = [gap for gap in recorded_gaps if gap[0] == "trades"]
+    assert trades_gaps, "session break after trade activity must record a trades gap"
+    _, start_ms, end_ms, complete, first_seq, last_seq, reasons = trades_gaps[0]
+    assert start_ms == 900
+    assert end_ms >= 900
+    assert complete is False
+    assert first_seq == 42 and last_seq == 42
+    assert reasons == ("websocket_reconnect",)
+
+
+def test_session_break_before_first_trade_records_nothing():
+    """No trade activity yet -> no trade watermark -> no trades gap (there is
+    no trade continuity to defect); reconnect counter still increments."""
+    recorded_gaps = []
+    provider = BinanceSequencedProvider(
+        rest_get=lambda *_args, **_kwargs: {"serverTime": 1},
+        capture_hooks=CaptureHooks(
+            record_continuity_gap=lambda *a, **k: recorded_gaps.append((a, k))
+        ),
+    )
+    provider._symbol = "btcusdt"
+
+    class _ReconnectContext:
+        async def __aenter__(self):
+            provider._closed = True  # one attempt only
+            raise OSError("connection reset")
+
+        async def __aexit__(self, *_args):
+            return None
+
+    def _connect(*_args, **_kwargs):
+        return _ReconnectContext()
+
+    import websockets as _websockets
+
+    original_connect = _websockets.connect
+    _websockets.connect = _connect
+    try:
+        async def _drive():
+            generator = provider.events("btcusdt")
+            try:
+                await generator.__anext__()
+            except (StopAsyncIteration, RuntimeError, OSError):
+                pass
+
+        asyncio.run(_drive())
+    finally:
+        _websockets.connect = original_connect
+
+    assert provider._reconnects == 1
+    assert recorded_gaps == []
