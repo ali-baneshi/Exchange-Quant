@@ -580,3 +580,87 @@ stay 0, and DB trade inflow is continuous — this is traffic texture between
 log snapshots, NOT saturation. Concern threshold: `drop_trades>0` or a
 sustained pending climb toward 4096. Even at saturation the design fails
 closed (gap recorded, supervisor disqualifies).
+
+---
+
+# Cycle 4 completed (2026-09-25, ~03:30 UTC) — audit + hardening + live-check
+
+## What shipped this cycle
+
+- **Audit:** `2026-09-25_cycle4_audit.md` — full-package re-audit (A1–A12,
+  ranked), statistical-hygiene review (no violations), gate inventory
+  re-verified, no execution capability confirmed.
+- **hardening-18 (code, all fail-closed additions, zero gate weakened):**
+  - A5 `runner.stop()` keeps a strong reference to the provider-close task
+    (`self._close_task`) — CPython only weakly references tasks, so the
+    unreferenced close task could be GC'd before completion.
+  - A7 `run` against a database holding a DIFFERENT run id now fails with a
+    clean CLI error instead of a raw `RuntimeError` traceback (single-run
+    rule surfaced properly; refusal unchanged).
+  - A8 bootstrap stage 5: refuses a pre-existing smoke database, fails on a
+    non-zero run exit, and gates on terminal status ∈ {completed,
+    `diagnostic_limit`} — an operator-interrupted smoke can no longer report
+    bootstrap success. Stage 3 pins `database: runs/btcusdt-primary-<tag>-smoke.sqlite3`
+    in the generated study (passed as argv; quoted-heredoc `${TAG}` pitfall avoided).
+  - A1 doc: RUNBOOK "warm-up slot" section (first-slot geometry, benign
+    `awaiting_label: 1` head slot).
+- **Tests:** +5 (stop-ref retention, stop-without-loop no-op, full-loop
+  stop→double-idempotent-close sanity, clean single-run CLI refusal,
+  smoke-DB gate via the real script). Suite 149 → **154**, ruff + compileall clean.
+- **Live run (fully real, ≥5 min):** `btcusdt-cycle4-livecheck-20260925`,
+  6.9 min KuCoin diagnostic capture, 718 trades / 1,281 books, **0 gaps /
+  0 drops / 0 reconnects**, 4 scoreable + 2 unscoreable slots, integrity
+  valid, terminal `diagnostic_limit`. Honest numbers + boundaries in
+  `2026-09-25_live_results.md` (plumbing verification only; no edge claims).
+
+## What broke / what was learned
+
+- Nothing in production broke. My own new tests needed three iterations
+  (LiveRunner wants a real ModelArtifact, not a hash string; `stop()` without
+  a running loop is the no-op path by design; the run/auto-artifact path is
+  repo-root-relative, so the A7 test builds a tmp fixture artifact
+  explicitly) — recorded so the next agent doesn't relearn them.
+- The provider close path intentionally runs TWICE on an operator stop
+  (stop()'s task + run()'s finally); `close()` is idempotent — this is
+  correct, do not "fix" it into a single call.
+- The v8r2 bump policy generalizes: **any change to gap recording semantics
+  (start bounds, which modes record which gap kinds, check ordering) is an
+  adapter-revision event**, even when the direction is strictly fail-closed.
+- An executing `sh` script reads lazily — never edit `supervised_capture.sh`
+  (or any running wrapper) while an attempt is live.
+
+## The ONE highest-leverage next step (cycle 5)
+
+**The A3+A2 adapter-revision event** (`kucoin-spot-sequenced-v2` → `-v3`),
+as sequenced in `2026-09-25_cycle4_audit.md`: reconnect-gap start bound to
+the TRADE watermark (today it can start later than the last seen trade,
+understating the true hole and compromising future repair soundness) +
+late-event recording unified across modes with an explicit
+retroactive-vs-late classification decision. Land ONLY between campaigns
+(v9 terminal → land bump → `provider-certify --duration-s 3600` under v3 →
+then bootstrap). It beats the alternatives because it is the only finding
+touching repair soundness — the evidence-corruption class the whole
+architecture exists to prevent; live reconnect backfill (stage 2 of the
+backfill design) and monitor polish rank lower.
+
+## Resume point for the next agent (unchanged chain, one insert)
+
+1. Confirm v9 reached `diagnostic_limit` with 0 unresolved gaps
+   (`status --json`; it was at 140 scoreable / 0 gaps / valid ~03:15 UTC,
+   ~2.5h in).
+2. **Insert: land the A3+A2 v3 adapter-revision event + its regressions
+   (see the audit's sequenced plan) BEFORE re-certifying**, so the fresh
+   certification is issued under v3.
+3. Re-certify 1 h → `bootstrap-pipeline.sh runs/btcusdt-capture-dev-v9.sqlite3 v9 all`
+   → spread-gate check on the n=11 smoke (now terminal-status-gated) →
+   preregistered powered soak per `2026-09-24_v8r2_preregistration.md`
+   (H-A/H-B/H-C tree unchanged).
+
+## New standing rules
+
+- Gap-meaning/recording changes are adapter-revision events (v2→v3 pattern),
+  even when strictly fail-closed; land only between campaigns; re-certify
+  after any adapter bump (cert↔runtime revision match is already enforced).
+- The bootstrap smoke is terminal-status-gated; an interrupted smoke is a
+  failed bootstrap, not a success.
+- Never edit a shell script that is currently executing as a supervisor.
