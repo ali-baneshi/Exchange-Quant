@@ -147,6 +147,19 @@ def test_doctor_blocks_invalid_issue_time(tmp_path, capsys):
     assert any("invalid issue time" in d for d in checks["certification_defects"])
 
 
+def test_doctor_blocks_study_timing_drift(tmp_path, capsys):
+    """R-1 (pre-registration red team): a study that declares a timing field
+    different from the frozen runtime policy is a defect — window definitions
+    cannot drift between dataset build and the soak."""
+    study_path = _mutated(tmp_path, lambda c: c, policy={"cadence_s": 30})
+    exit_code, checks = _run_doctor(tmp_path, study_path, capsys)
+    assert exit_code == 2 and checks["ready"] is False
+    assert any(
+        "cadence_s" in d and "frozen runtime policy" in d
+        for d in checks["certification_defects"]
+    )
+
+
 def test_healthy_certification_still_passes_doctor(tmp_path, capsys):
     study_path = _mutated(tmp_path, lambda c: c)
     exit_code, checks = _run_doctor(tmp_path, study_path, capsys)
@@ -163,6 +176,14 @@ def test_run_rejects_short_soak_with_clean_error(tmp_path, capsys):
         main(["run", "--profile", "primary", "--study", str(study_path)])
     assert excinfo.value.code == 2
     assert "shorter than 60 seconds" in capsys.readouterr().err
+
+
+def test_run_rejects_study_timing_drift(tmp_path, capsys):
+    study_path = _mutated(tmp_path, lambda c: c, policy={"lookback_s": 600})
+    with pytest.raises(SystemExit) as excinfo:
+        main(["run", "--profile", "primary", "--study", str(study_path)])
+    assert excinfo.value.code == 2
+    assert "frozen runtime policy" in capsys.readouterr().err
 
 
 def test_run_rejects_corrupt_certification_json_cleanly(tmp_path, capsys):

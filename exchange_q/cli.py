@@ -824,6 +824,23 @@ def _certification_defects(certification, study, profile) -> list[str]:
                 f"study {policy_key} {declared!r} does not match "
                 f"the runtime policy revision {expected_policy!r}"
             )
+    # R-1 (pre-registration red team): study may declare the frozen timing
+    # policy but never change it. A declared value that disagrees with the
+    # runtime profile is a defect — the doctor surfaces it and the run
+    # refuses, so window definitions cannot drift between dataset build and
+    # the soak.
+    for timing_key, expected_value in (
+        ("lookback_s", profile.lookback_s),
+        ("horizon_s", profile.horizon_s),
+        ("cadence_s", profile.cadence_s),
+        ("minimum_label_trades", profile.minimum_label_trades),
+    ):
+        declared = study.get(timing_key)
+        if declared is not None and int(declared) != int(expected_value):
+            defects.append(
+                f"study {timing_key} {declared!r} does not match the "
+                f"frozen runtime policy {expected_value!r}"
+            )
     issued_at_ms = certification.get("issued_at_ms")
     if (
         not isinstance(issued_at_ms, int)

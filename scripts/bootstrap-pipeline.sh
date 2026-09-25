@@ -52,6 +52,10 @@ run_stage() {
 
 if run_stage dataset dataset; then
     echo "[bootstrap] stage 1/5: dataset build from $CAPTURE_DB"
+    # R-1: the chain always builds the corpus with the FROZEN timing policy —
+    # window definitions are part of the pre-registration, not a per-invocation
+    # choice.
+    DATASET_FLAGS="--lookback-s 300 --horizon-s 60 --cadence-s 60"
     # H6 control: a capture with UNCOVERED continuity gaps must never enter
     # the primary pipeline silently — 'dataset build' merely SKIPS gap-
     # overlapping windows, so only this gate stops a gapped corpus here.
@@ -91,6 +95,7 @@ EOF
         --capture-database "$CAPTURE_DB" \
         --provider kucoin-sequenced \
         --symbol btcusdt \
+        $DATASET_FLAGS \
         --output "$DATASET"
     ROWS=$(python3 - "$DATASET" <<'EOF'
 import json, sys
@@ -133,6 +138,12 @@ study = {
     "symbol": "btcusdt",
     "database": smoke_db,
     "target_eligible": 11,
+    # R-1 (pre-registration red team): pin the frozen timing policy so no
+    # later stage can drift window definitions. The doctor and run gates
+    # cross-check these against the runtime and refuse a mismatch.
+    "lookback_s": 300,
+    "horizon_s": 60,
+    "cadence_s": 60,
     "primary_comparator": "regularized_logistic_v1",
     "capture_policy": "kucoin_trade_depth_sequenced_v1",
     "clock_policy": "exchange_clock_watermark_v1",
