@@ -75,3 +75,15 @@ view-less and see base evidence only.
 Standing rules unchanged: no orders ever; never tune against primary
 results; never weaken a gate; identity bump (v8r2) required for semantic
 model changes; docs move with code.
+
+## Identity audit (2026-09-25, post-commit)
+
+Checked the session's changes against the bump policy: `repair.py` (new
+module), `window_fully_repaired`/`run_manifest` accessors, the overlay
+TEMP VIEW, and bootstrap gates alter **nothing a label sees on a gapless
+corpus** — the overlay view exists only when a repair overlay is
+explicitly attached, which is exactly the provenance-recorded
+repaired-corpus path. `IMPLEMENTATION_REVISION` stays `v8r1`, the adapter
+stays `kucoin-spot-sequenced-v2`, and the v8r2 pre-registration's own
+"what this document is not" section already classifies this work as
+capture-integrity, not model semantics. No bump.
