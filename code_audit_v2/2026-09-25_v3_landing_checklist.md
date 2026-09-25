@@ -23,15 +23,13 @@ coalescing, and diagnostic-mode late-event recording.
 
 ## Landing procedure (in order)
 
-1. `git merge adapter-v3-gap-semantics` in the main tree. NOTE (updated after
-   hardening-20 landed on main): a merge COMMIT is expected, not a
-   fast-forward. No conflicts are anticipated — the branch touches
-   `providers/kucoin_ws.py`, `runner.py::_is_late_event`, and test fixtures;
-   hardening-20's `_certification_defects` refactor touches
-   `cli.py::_validate_certification` and different test files — but re-run
-   the full suite regardless.
-2. `make test && make lint && make compile` (expect 164 + 4 branch tests =
-   168 passed; the branch adds 4 net-new tests on top of its 158 base).
+1. `git merge adapter-v3-gap-semantics` in the main tree. UPDATED
+   (pre-ETA de-risk): main was ALREADY merged into the branch (tip
+   `6097602` = hardening-19/21 + both de-risk merges, combined suite 181 passed, lint+compile clean), so main is an
+   ancestor of the branch tip — this landing is now a clean
+   fast-forward-style merge with zero conflict surface.
+2. `make test && make lint && make compile` (expect 181 passed — 177 main
+   + 4 net-new branch tests, already validated in the worktree).
 3. Re-certify UNDER V3: `./scripts/exchange-q provider-certify --provider
    kucoin-sequenced --symbol btcusdt --duration-s 3600 --output
    certifications/kucoin-btcusdt.json` — the certification records the adapter
