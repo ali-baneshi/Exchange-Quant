@@ -35,6 +35,7 @@ DATASET="datasets/btcusdt-development-${TAG}.json"
 ARTIFACT="artifacts/v8/btcusdt-born-${TAG}.json"
 STUDY="studies/btcusdt-primary-${TAG}.json"
 CERT="certifications/kucoin-btcusdt.json"
+SMOKE_DB="runs/btcusdt-primary-${TAG}-smoke.sqlite3"
 
 gate() {
     printf '\n[bootstrap] FAIL at gate: %s\n' "$1" >&2
@@ -118,9 +119,9 @@ fi
 
 if run_stage study study doctor smoke; then
     echo "[bootstrap] stage 3/5: study manifest $STUDY"
-    python3 - "$STUDY" "$ARTIFACT" "$CERT" <<'EOF'
+    python3 - "$STUDY" "$ARTIFACT" "$CERT" "$SMOKE_DB" <<'EOF'
 import json, sys, time
-study_path, artifact, cert = sys.argv[1], sys.argv[2], sys.argv[3]
+study_path, artifact, cert, smoke_db = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 cert_doc = json.load(open(cert))
 age_h = (time.time() * 1000 - cert_doc["issued_at_ms"]) / 3600000
 assert cert_doc.get("valid") is True, "certification is not valid; re-run provider-certify"
@@ -130,6 +131,7 @@ study = {
     "provider": "kucoin-sequenced",
     "provider_certification": cert,
     "symbol": "btcusdt",
+    "database": smoke_db,
     "target_eligible": 11,
     "primary_comparator": "regularized_logistic_v1",
     "capture_policy": "kucoin_trade_depth_sequenced_v1",
@@ -152,10 +154,37 @@ fi
 
 if run_stage smoke smoke; then
     echo "[bootstrap] stage 5/5: n=11 live primary smoke (foreground; Ctrl-C stops cleanly)"
+    if [ -e "$SMOKE_DB" ]; then
+        gate "smoke database $SMOKE_DB already exists (single-run rule); use a new tag or remove the previous smoke database"
+    fi
+    set +e
     ./scripts/exchange-q run --profile primary \
         --view outcome \
         --study "$STUDY" \
         --refresh-s 1
+    SMOKE_EXIT=$?
+    set -e
+    if [ "$SMOKE_EXIT" -ne 0 ]; then
+        gate "smoke run exited with status $SMOKE_EXIT (2 = run failed; see the run summary above)"
+    fi
+    # An operator Ctrl-C produces a clean 'stopped' run — but an interrupted
+    # smoke is NOT a completed bootstrap. Gate on the terminal status so the
+    # pipeline only reports success when the smoke actually finished its
+    # scoreable-slot budget (A8, cycle-4 audit).
+    SMOKE_STATUS=$(python3 - "$SMOKE_DB" <<'EOF'
+import sqlite3, sys
+try:
+    c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+    print(c.execute("SELECT status FROM runs").fetchone()[0])
+except Exception:
+    print("unknown")
+EOF
+)
+    echo "[bootstrap] smoke terminal status: $SMOKE_STATUS"
+    case "$SMOKE_STATUS" in
+        completed|diagnostic_limit) ;;
+        *) gate "smoke ended with status '$SMOKE_STATUS' — only completed/diagnostic_limit counts (an interrupted smoke must not report bootstrap success)" ;;
+    esac
 fi
 
 printf '\n[bootstrap] done (stage=%s). Analyze with:\n' "$STAGE"

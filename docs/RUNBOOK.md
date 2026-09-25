@@ -48,9 +48,19 @@ Resume an interrupted run:
 ```
 
 Diagnostic runs use HTX and the bundled four-row
-`artifacts/v8/diagnostic-born.json` fixture. The dashboard shows slot tallies
-(`SLOTS`, `EXCLUSIONS`) and labels captured buy-share as **diagnostic capture —
-not scored**.
+`artifacts/v8/diagnostic-born.json` fixture.The dashboard shows slot tallies (`SLOTS`, `EXCLUSIONS`) and labels captured buy-share as **diagnostic capture — not scored**.
+
+### The warm-up slot (expected, not stuck)
+
+Every fresh run schedules its first slot one cadence after the first captured
+event, so that first slot's feature window covers only the sliver of stream
+history available at scheduling time. On liquid symbols the sliver still yields
+features and the slot forecasts normally; on thin flow it can resolve
+`insufficient_feature_data` — that is the feature gate working, costing at most
+one slot. Related: while a run is awaiting its first label resolution you will
+see a single `awaiting_label` slot in `status`; that is the head slot in its
+normal label window, not a stalled run (the provider watchdog, not the slot
+tally, detects stalls).
 
 Press `Ctrl-C` to stop. Open slots are cancelled atomically before the run
 terminates.

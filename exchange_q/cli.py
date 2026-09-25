@@ -455,6 +455,13 @@ def _run_command(parser: argparse.ArgumentParser, args) -> int:
                     f"run ID already exists: {run_id}\n"
                     "Use a new --run-id or add --resume intentionally."
                 )
+        except RuntimeError as exc:
+            # create_run also enforces the single-run rule ("a database is
+            # single-run; use a new database for another run") via RuntimeError
+            # when the database already holds a DIFFERENT run id. Surface that
+            # as a clean CLI error instead of a raw traceback (A7, cycle-4
+            # audit). Fail direction unchanged: the run is refused.
+            parser.error(str(exc))
         if certification is not None:
             store.save_provider_certification(
                 f"{run_id}:{certification['provider']}",

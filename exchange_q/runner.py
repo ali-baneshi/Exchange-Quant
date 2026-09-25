@@ -49,6 +49,10 @@ class LiveRunner:
         self.scheduler = FixedSlotScheduler(manifest.horizon_ms, manifest.cadence_ms)
         self.owner_id = uuid.uuid4().hex
         self._stopping = asyncio.Event()
+        # Strong reference for the provider-close task spawned by stop():
+        # CPython keeps only weak references to tasks, so an unreferenced task
+        # can be garbage-collected before it completes (A5, cycle-4 audit).
+        self._close_task: asyncio.Task | None = None
         self._last_slot_start: int | None = None
         self._stream_start_ms: int | None = None
         self._capture_sessions: set[tuple[str, str]] = set()
@@ -699,7 +703,11 @@ class LiveRunner:
     def stop(self) -> None:
         self._stopping.set()
         try:
-            asyncio.get_running_loop().create_task(self.provider.close())
+            # Keep the task referenced so it cannot be garbage-collected
+            # mid-close (see _close_task note in __init__).
+            self._close_task = asyncio.get_running_loop().create_task(
+                self.provider.close()
+            )
         except RuntimeError:
             pass
 

@@ -112,6 +112,29 @@ def test_pipeline_refuses_capture_with_unresolved_gap(tmp_path):
     assert not (REPO_ROOT / "datasets" / "btcusdt-development-gatetest-gap.json").exists()
 
 
+def test_bootstrap_smoke_database_gate(tmp_path):
+    """A8: the smoke stage must refuse a pre-existing smoke database before
+    launching any run — the single-run rule cannot depend on operator memory.
+    (Terminal-status gating of the run itself is checked by inspection of the
+    script; this pins the offline-safe refusal path end-to-end.)"""
+    smoke_db = REPO_ROOT / "runs" / "btcusdt-primary-gatetest-smoke-smoke.sqlite3"
+    smoke_db.parent.mkdir(exist_ok=True)
+    smoke_db.write_bytes(b"")  # pre-existing smoke DB -> stage 5 must refuse
+    try:
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "no-such-capture.sqlite3", "gatetest-smoke", "smoke"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert result.returncode == 2
+        combined = result.stdout + result.stderr
+        assert "smoke database" in combined
+        assert "already exists" in combined
+    finally:
+        smoke_db.unlink(missing_ok=True)
+
+
 def test_pipeline_refuses_repaired_capture_without_opt_in(tmp_path):
     database = tmp_path / "repaired.sqlite3"
     _write_capture(database, with_gap=False)
