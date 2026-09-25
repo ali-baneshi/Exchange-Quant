@@ -264,7 +264,41 @@ Diagnostic capture runs may still end with `unscoreable` slots and exclusions
 such as `provider_coverage_not_certifiable` — that is expected for capture-dev.
 
 If a run ends with `status: failed` or `integrity: quarantined`, delete the
-database and start a fresh capture. Do not `--resume` a quarantined run:
+database and start a fresh capture. Do not `--resume` a quarantined run.
+Before discarding, consider offline continuity repair (below).
+
+### Offline continuity repair (2026-09-25)
+
+A failed/disqualified capture with unresolved `websocket_reconnect` gaps
+can sometimes be repaired **offline** — the base database is never mutated;
+recovered trades go to a read-only overlay and repaired corpora stay
+distinguishable in every dataset manifest.
+
+```bash
+# Inspect open reconnect gaps and overlay state:
+./scripts/exchange-q continuity status --database runs/X.sqlite3 --run-id X
+
+# Attempt repair of the oldest uncovered episode (fail-closed):
+./scripts/exchange-q continuity repair --database runs/X.sqlite3 --run-id X
+```
+
+Decision procedure:
+
+1. **Gap is stale** (KuCoin histories no longer reach past gap start):
+   repair exits 2, `status=failed`, gap stays unresolved — delete/keep DB
+   as audit evidence and relaunch a fresh capture.
+2. **Gap is recent enough**: repair succeeds (`status=repaired`), gap rows
+   stay open as provenance, recovered trades live in the overlay.
+3. **Using a repaired corpus**: bootstrap refuses it by default; the
+   explicit `ALLOW_REPAIRED_CAPTURE=1 bootstrap-pipeline.sh …` opt-in is
+   required, and the dataset manifest carries `continuity_repair`
+   provenance. For a FIRST calibrated refit, prefer a clean capture over a
+   repaired one (see NEXT_CYCLE.md conditional plan).
+
+Soundness rule: repair inserts trades only if the histories response's
+oldest trade predates the gap start — partial fetches fail closed with no
+insert. Multi-episode runs repair one episode per invocation. Reuse this
+procedure when the supervised capture exits 3 (gap disqualification):
 
 ```bash
 rm -f runs/btcusdt-capture-dev.sqlite3
