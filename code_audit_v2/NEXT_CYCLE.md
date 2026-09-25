@@ -731,3 +731,18 @@ backfill design) and monitor polish rank lower.
   never feed parameters.
 - The handoff note's queue (step 6) now points at this document.
 - v9 at freeze time: running, 173 scoreable, 0 errors, ~5h in.
+
+## Addendum 4 (2026-09-25): pre-registration red-teamed and hardened BEFORE any v9 number
+
+- `2026-09-25_preregistration_redteam.md`: six attack vectors against the
+  frozen controls. Two closed in `hardening-22` (still pre-number):
+  R-1 timing-policy cross-check (doctor + run refuse study/runtime
+  lookback/horizon/cadence/minimum drift; bootstrap pins frozen flags),
+  R-2/H-D — if Born LOSES the smoke (paired mean ΔNLL ≥ 0), the directional
+  soak is NOT authorized; record the underpowered result and stop. The
+  remaining exposures require deliberate operator fraud and are named for
+  pattern audits.
+- Standing rule added: when a decision tree is silent on an outcome, the
+  default MUST be "stop and record" — silence is where direction-shopping
+  hides.
+- Suite 164 → 166. v9: still running, healthy, ~5.2h in at last check.
