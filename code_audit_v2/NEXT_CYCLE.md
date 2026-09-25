@@ -571,3 +571,12 @@ pre-registration governs):**
 - In all branches: one soak per pre-registration; the spread check is a
   branch selector, never a tuning signal; primary results are never a
   tuning input.
+
+## Operational note: provider queue-depth oscillation is benign (2026-09-25)
+
+`PROVIDER ... pending=N` in the capture log oscillates between 0 and ~70-80
+around slot-resolution bursts. The queue is 4096 slots, drops stay 0, gaps
+stay 0, and DB trade inflow is continuous — this is traffic texture between
+log snapshots, NOT saturation. Concern threshold: `drop_trades>0` or a
+sustained pending climb toward 4096. Even at saturation the design fails
+closed (gap recorded, supervisor disqualifies).
