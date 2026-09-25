@@ -790,53 +790,80 @@ def _make_provider(provider_name: str):
     return provider_class()
 
 
-def _validate_certification(parser, study, profile):
-    path = study["provider_certification"]
-    if not os.path.isfile(path):
-        parser.error(f"provider certification does not exist: {path}")
-    with open(path, encoding="utf-8") as handle:
-        certification = json.load(handle)
-    if not certification.get("valid"):
-        parser.error("provider certification is not valid")
+def _certification_defects(certification, study, profile) -> list[str]:
+    """Full certification defect list, shared by the run gate and the doctor
+    preflight (cycle-4 hardening: doctor must never bless a document the run
+    command would refuse). Empty list means the document is acceptable."""
+    defects: list[str] = []
+    if certification.get("valid") is not True:
+        defects.append("provider certification is not valid")
     expected_provider = study.get("provider") or profile.provider
     if certification.get("provider") != expected_provider:
-        parser.error("provider certification does not match the primary provider")
+        defects.append("provider certification does not match the primary provider")
     expected_symbol = (study.get("symbol") or profile.symbol).lower()
     if certification.get("symbol", "").lower() != expected_symbol:
-        parser.error("provider certification does not match the primary symbol")
+        defects.append("provider certification does not match the primary symbol")
     adapter_revision = certification.get("adapter_revision")
     if not adapter_revision:
-        parser.error("provider certification is missing adapter revision")
-    provider_class = _PROVIDER_CLASSES.get(expected_provider)
-    expected_revision = getattr(provider_class, "adapter_revision", None)
-    if expected_revision is not None and adapter_revision != expected_revision:
-        parser.error(
-            f"provider certification adapter revision {adapter_revision!r} "
-            f"does not match the runtime adapter revision {expected_revision!r}"
-        )
+        defects.append("provider certification is missing adapter revision")
+    else:
+        provider_class = _PROVIDER_CLASSES.get(expected_provider)
+        expected_revision = getattr(provider_class, "adapter_revision", None)
+        if expected_revision is not None and adapter_revision != expected_revision:
+            defects.append(
+                f"provider certification adapter revision {adapter_revision!r} "
+                f"does not match the runtime adapter revision {expected_revision!r}"
+            )
     for policy_key, expected_policy in (
         ("clock_policy", _RUN_CLOCK_POLICY),
         ("eligibility_policy", _RUN_ELIGIBILITY_POLICY),
     ):
         declared = study.get(policy_key)
         if declared is not None and declared != expected_policy:
-            parser.error(
+            defects.append(
                 f"study {policy_key} {declared!r} does not match "
                 f"the runtime policy revision {expected_policy!r}"
             )
     issued_at_ms = certification.get("issued_at_ms")
-    if not isinstance(issued_at_ms, int) or issued_at_ms <= 0:
-        parser.error("provider certification has invalid issue time")
-    if int(time.time() * 1000) - issued_at_ms > 24 * 60 * 60 * 1000:
-        parser.error("provider certification is older than 24 hours")
+    if (
+        not isinstance(issued_at_ms, int)
+        or isinstance(issued_at_ms, bool)
+        or issued_at_ms <= 0
+    ):
+        defects.append("provider certification has invalid issue time")
+    elif int(time.time() * 1000) - issued_at_ms > 24 * 60 * 60 * 1000:
+        defects.append("provider certification is older than 24 hours")
     for section in ("replay_results", "fault_results", "live_soak"):
-        if section not in certification:
-            parser.error(f"provider certification missing section: {section}")
-        if certification[section].get("passed") is not True:
-            parser.error(f"provider certification section failed: {section}")
-    soak = certification["live_soak"]
-    if float(soak.get("duration_s", 0)) < 60:
-        parser.error("provider certification live soak is shorter than 60 seconds")
+        section_report = certification.get(section)
+        if not isinstance(section_report, dict) or section_report.get("passed") is not True:
+            defects.append(f"provider certification section failed: {section}")
+    soak = certification.get("live_soak")
+    if isinstance(soak, dict):
+        try:
+            duration_s = float(soak.get("duration_s", 0) or 0)
+        except (TypeError, ValueError):
+            duration_s = 0.0
+        if duration_s < 60:
+            defects.append(
+                "provider certification live soak is shorter than 60 seconds"
+            )
+    return defects
+
+
+def _validate_certification(parser, study, profile):
+    path = study["provider_certification"]
+    if not os.path.isfile(path):
+        parser.error(f"provider certification does not exist: {path}")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            certification = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        # Fail closed with a clean operator error instead of a raw traceback;
+        # doctor's preflight refuses the same document as a parse error.
+        parser.error(f"provider certification is not valid JSON: {path} ({exc})")
+    defects = _certification_defects(certification, study, profile)
+    if defects:
+        parser.error("; ".join(defects))
     return certification
 
 
@@ -904,6 +931,17 @@ async def _doctor(parser, args) -> int:
                     or age_hours is None
                     or age_hours >= 24.0
                 ):
+                    checks["ready"] = False
+                # Parity with the run gate (cycle-4 hardening): doctor also
+                # applies the full certification defect list — provider/symbol
+                # match, adapter-revision match, policy declarations, section
+                # passes, soak duration — so `ready` can never bless a
+                # document the run command would refuse at startup.
+                defects = _certification_defects(
+                    certification_document, study, PRIMARY_PROFILE
+                )
+                checks["certification_defects"] = defects
+                if defects:
                     checks["ready"] = False
         if checks["artifact_exists"]:
             artifact = load_artifact(artifact_path)

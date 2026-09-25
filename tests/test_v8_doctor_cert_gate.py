@@ -11,7 +11,7 @@ import json
 import time
 
 from exchange_q.artifacts import save_artifact
-from exchange_q.cli import _doctor, _parser
+from exchange_q.cli import _PROVIDER_CLASSES, _doctor, _parser
 from exchange_q.models import ModelArtifact
 
 
@@ -49,7 +49,10 @@ def _certification(*, valid=True, age_hours=0.0):
     return {
         "provider": "kucoin-sequenced",
         "symbol": "btcusdt",
-        "adapter_revision": "kucoin-spot-sequenced-v2",
+        # Pin to the LIVE runtime revision so this suite keeps depicting a
+        # currently-valid certification across adapter bumps (the doctor and
+        # run gates both refuse a revision mismatch by design).
+        "adapter_revision": _PROVIDER_CLASSES["kucoin-sequenced"].adapter_revision,
         "valid": valid,
         "issued_at_ms": int(time.time() * 1000 - age_hours * 3600000),
         "replay_results": {"passed": True},
