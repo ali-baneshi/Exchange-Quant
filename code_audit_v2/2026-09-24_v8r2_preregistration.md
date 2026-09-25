@@ -79,6 +79,20 @@ run), decisions written after seeing results are tuning by another name.
   holdout) are unchanged. If a gate fails, the cause is fixed — the gate is
   never weakened.
 
+## Corpus designation addendum (2026-09-25, before any corpus fit ran)
+
+The corpus named "v8" above was **disqualified pre-fit** (continuity gap,
+supervisor clean-stop; no dataset, fit, or smoke was ever produced from
+it). The pre-registered corpus designation therefore carries to the
+first capture attempt that reaches `diagnostic_limit` with zero
+unresolved gaps — `btcusdt-capture-dev-v9`, or its documented supervisor
+successors — as recorded in NEXT_CYCLE.md at the time of designation.
+This substitution happens entirely before any fit outcome is observed,
+which is the only thing the no-selection rule below protects; nothing
+else in this document changes. A capture that required
+`ALLOW_REPAIRED_CAPTURE=1` does NOT inherit the designation: a repaired
+corpus triggers a successor pre-registration, not a silent reuse.
+
 ## What this document is not
 
 It does not authorize any code change today. The store-level coalescing fix,
