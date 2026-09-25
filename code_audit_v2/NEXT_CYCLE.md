@@ -664,3 +664,36 @@ backfill design) and monitor polish rank lower.
 - The bootstrap smoke is terminal-status-gated; an interrupted smoke is a
   failed bootstrap, not a success.
 - Never edit a shell script that is currently executing as a supervisor.
+
+---
+
+# Addendum (2026-09-25, post-cycle-4): v3 branch staged + certification gate parity
+
+- **v3 adapter-revision event STAGED, not landed:** branch
+  `adapter-v3-gap-semantics` (worktree `.v3-worktree/`, tip `debfbac`,
+  `hardening-19`, 157 tests green at cut) implements audit A3 (reconnect-gap
+  start = trade watermark, book-anchor fallback preserved — every v2 gap
+  still records) + A2 (late-event recording in both modes, late check kept
+  first) + `adapter_revision = kucoin-spot-sequenced-v3`. Landing is
+  operator-gated BETWEEN campaigns; procedure + evidence-semantics notes in
+  `2026-09-25_v3_landing_checklist.md`. Old v2 DBs stay repairable under
+  their recorded gap bounds (repair reads recorded intervals, not the
+  adapter constant).
+- **hardening-20 (landed on main): certification gate parity.** Doctor
+  `--profile primary` previously checked only validity/age/parse of the
+  certification while the run command enforced the FULL gate set
+  (provider/symbol, adapter revision, policy declarations, section passes,
+  60s soak floor) — `ready: true` could bless a document the run would
+  refuse. Both paths now share one `_certification_defects()` list; doctor
+  reports `certification_defects` and blocks ready; run aggregates the same
+  list. Corrupt cert JSON and non-dict section reports now fail closed with
+  clean CLI errors on BOTH paths (run previously tracebacks). Suite
+  154 → **164**, lint + compile clean.
+- Standing rule reinforced: `ready` must never bless anything the run
+  command would refuse — when adding a run gate, add it to the shared
+  defect list, not to one caller.
+- Cycle-4 audit finding A4 (`provider_stream_end` dropped while
+  `_trade_queue is None` mid-reconnect → 120s watchdog exit instead of
+  prompt exit) remains the last open item; candidate to fold into the v3
+  landing if desired, otherwise cycle 6.
+- v9 health at addendum time: running, 160 scoreable, 0 errors, ~3.2h in.

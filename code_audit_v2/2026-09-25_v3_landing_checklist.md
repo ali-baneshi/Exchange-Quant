@@ -2,7 +2,7 @@
 
 **Branch:** `adapter-v3-gap-semantics` (tip `debfbac`, staged via worktree
 `.v3-worktree/`, which is excluded from `git status` via `.git/info/exclude`).
-**State: 157 tests passed, ruff + compileall clean.** Contents: `hardening-19` —
+**State at cut: 157 tests passed, ruff + compileall clean.** Contents: `hardening-19` —
 audit A3 (reconnect-gap start bound to the TRADE watermark, book-anchor fallback
 for pre-trade breaks preserved), audit A2 (`late_event_crossed_boundary` records
 in both modes, late check kept first per the documented classification
@@ -22,8 +22,15 @@ coalescing, and diagnostic-mode late-event recording.
 
 ## Landing procedure (in order)
 
-1. `git merge adapter-v3-gap-semantics` (fast-forward expected) in the main tree.
-2. `make test && make lint && make compile` (expect 157 passed).
+1. `git merge adapter-v3-gap-semantics` in the main tree. NOTE (updated after
+   hardening-20 landed on main): a merge COMMIT is expected, not a
+   fast-forward. No conflicts are anticipated — the branch touches
+   `providers/kucoin_ws.py`, `runner.py::_is_late_event`, and test fixtures;
+   hardening-20's `_certification_defects` refactor touches
+   `cli.py::_validate_certification` and different test files — but re-run
+   the full suite regardless.
+2. `make test && make lint && make compile` (expect 164 + 3 branch tests =
+   167 passed; the branch adds 3 net-new tests on top of the 157 base).
 3. Re-certify UNDER V3: `./scripts/exchange-q provider-certify --provider
    kucoin-sequenced --symbol btcusdt --duration-s 3600 --output
    certifications/kucoin-btcusdt.json` — the certification records the adapter
