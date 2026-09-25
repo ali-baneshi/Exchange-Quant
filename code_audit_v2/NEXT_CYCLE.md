@@ -758,3 +758,22 @@ backfill design) and monitor polish rank lower.
   route from red-team finding R-4 is closed.
 - Suite 166 → **167**. Red-team report updated to CLOSED for R-4.
 - v9 at addendum time: running, 184 scoreable, 0 errors, ~5.8h in.
+
+## Addendum 6 (2026-09-25): cycle-5 audit of the least-touched modules
+
+- `2026-09-25_cycle5_audit.md`: analysis.py / certification.py / HTX +
+  Binance adapters. Two fixes landed in `hardening-24`:
+  **B1 (HIGH)** — Binance reconnects recorded no session-break gap, so a
+  broken Binance capture failed OPEN (looked clean while the stream was
+  down); now records `websocket_reconnect` like KuCoin,
+  `binance-spot-sequenced-v1 -> v2` (cert-gated: fresh Binance cert required
+  before the next Binance capture). **B4** — HTX close bounded to 5 s.
+- Verified-correct, no-change: one-sided HAC/bootstrap p directions,
+  positive-slope calibration fallback layering, HTX counter-only malformed
+  events (uncertifiable by design), Binance pump error handling
+  (watchdog-covered).
+- Standing note: KuCoin's audited status came from surviving three campaign
+  failures; Binance had never been through one. Any provider that will ever
+  carry primary data needs the same reconnect-gap contract — verified by
+  cross-adapter contract table in the audit.
+- Suite 167 → 169. v9: running, 187 scoreable, 0 errors at audit start.
