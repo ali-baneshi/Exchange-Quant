@@ -777,3 +777,13 @@ backfill design) and monitor polish rank lower.
   carry primary data needs the same reconnect-gap contract — verified by
   cross-adapter contract table in the audit.
 - Suite 167 → 169. v9: running, 187 scoreable, 0 errors at audit start.
+
+## Addendum 7 (2026-09-25): continuity contract is now enforced per adapter
+
+- `tests/test_v8_provider_contract.py` (`hardening-25`): the reconnect-gap /
+  queue-drop / watchdog-fields contract is parametrized over every sequenced
+  provider (KuCoin + Binance), with a registry check tying
+  SEQUENCED_PROVIDERS to the suite — an adapter cannot be added without
+  passing the contract. HTX pinned diagnostic-only. This is the structural
+  answer to B1: the contract no longer depends on one audited
+  implementation being copied correctly. Suite 169 → **177**.
