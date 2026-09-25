@@ -35,9 +35,12 @@
 5. **Spread-gate check on the smoke** (non-zero calibrated spread; yardstick:
    cycle-1 constant 0.4271) — branch selector, never a tuning signal — then
 6. Preregister the powered target from the smoke paired-loss moments and run
-   the ~6 h soak **foreground, untouched, fixed stopping rule**. H-A/H-B/H-C
-   decision tree in the pre-registration governs; one soak per
-   pre-registration.
+   the ~6 h soak **foreground, untouched, fixed stopping rule**. The
+   pre-registration is ALREADY FROZEN —
+   `2026-09-25_v9_preregistration.md` (written before any v9 number)
+   governs: H-A/H-B/H-C tree, frozen metric/comparator/stopping rule, one
+   soak per registration. Only the numeric `target_eligible` from `power`
+   remains to be filled into the study manifest at smoke time.
 
 If v9 hits a gap instead: supervisor exits 3; consult the conditional plan
 section of the pre-registration + the repair tooling (v2 DBs stay repairable
