@@ -60,3 +60,13 @@ coalescing, and diagnostic-mode late-event recording.
 
 `git revert 3bb6eee debfbac` restores v2 semantics; no data migration exists or
 is needed (gap rows are append-only evidence under either revision).
+
+## Update (05:35 UTC): branch tip and invariant re-verified
+
+Branch tip is `5d87fc5` (hardening-19 + hardening-21 + three de-risk merges
+absorbing all of main through `baae722`). Combined suite 181 passed, lint
+clean. `main` IS an ancestor of the branch tip — the landing is a clean
+merge with zero conflict surface. Discipline note recorded: main-side
+amends re-break the fast-forward invariant; if any further main commit is
+needed before landing, re-absorb it into the branch (merge, never rebase a
+shared branch).
