@@ -717,3 +717,17 @@ backfill design) and monitor polish rank lower.
   rollback path.
 - v9 at addendum time: running, 166 scoreable, 0 errors, ~4.5h in. Landing
   the branch remains gated on v9 reaching a terminal state.
+
+## Addendum 3 (2026-09-25 ~05:10 UTC): soak pre-registration frozen
+
+- `2026-09-25_v9_preregistration.md` is now FROZEN — written and committed
+  before the v9 dataset exists, before any fit, before any smoke forecast,
+  before any soak number. It supersedes
+  `2026-09-24_v8r2_preregistration.md` as the governing document for the
+  first powered soak: v9-only clean corpus designation, mandatory v3 merge +
+  recert-under-v3 before the soak, H-A/H-B/H-C tree, frozen metric/
+  comparator/inference/stopping rule, one soak per registration, explicit
+  claim boundary. The spread gate on the smoke is a branch selector and can
+  never feed parameters.
+- The handoff note's queue (step 6) now points at this document.
+- v9 at freeze time: running, 173 scoreable, 0 errors, ~5h in.
