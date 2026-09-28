@@ -14,7 +14,7 @@ from websockets.exceptions import ConnectionClosed
 
 from exchange_q.capture import CaptureHooks
 from exchange_q.domain import BookEvent, TradeEvent
-from exchange_q.providers.base import ProviderHealth
+from exchange_q.providers.base import ClockSanityGuard, ProviderHealth
 
 
 class BinanceSequencedProvider:
@@ -50,6 +50,10 @@ class BinanceSequencedProvider:
         self._reconnect_limit = reconnect_limit
         self._max_clock_uncertainty_ms = max_clock_uncertainty_ms
         self._depth_resync_limit = depth_resync_limit
+        # Cycle-6 audit DEF-3: backoff keys on CONSECUTIVE failures, not the
+        # lifetime reconnect counter (one blip after a long session must not
+        # sleep the cap immediately).
+        self._consecutive_failures = 0
         self._rest_get = rest_get or self._http_get_json
         self._custom_rest_get = rest_get is not None
         self._capture_hooks = capture_hooks or CaptureHooks()
@@ -61,6 +65,8 @@ class BinanceSequencedProvider:
         self._clock_uncertainty_ms: float | None = None
         self._depth = BinanceDepthBook()
         self._symbol = ""
+        self._clock = ClockSanityGuard()
+        self._skew_gaps = 0
 
     def set_capture_hooks(self, hooks: CaptureHooks) -> None:
         self._capture_hooks = hooks
@@ -90,6 +96,7 @@ class BinanceSequencedProvider:
                 ) as socket:
                     self._socket = socket
                     self._connected = True
+                    self._consecutive_failures = 0  # successful session setup
                     queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=4096)
                     self._queue = queue
                     pump = asyncio.create_task(self._pump(socket, queue))
@@ -138,6 +145,7 @@ class BinanceSequencedProvider:
                 self._detail = f"{type(exc).__name__}: {exc}"
                 self._connected = False
                 self._reconnects += 1
+                self._consecutive_failures += 1
                 # B1 (cycle-5 audit): a session break with prior trade activity
                 # is a certifiable continuity defect — the stream may have
                 # missed trades while down, and Binance raw trade IDs give no
@@ -159,7 +167,9 @@ class BinanceSequencedProvider:
                         reasons=("websocket_reconnect",),
                     )
                 if not self._closed:
-                    await asyncio.sleep(min(30.0, 2.0 ** min(self._reconnects, 5)))
+                    await asyncio.sleep(
+                        min(30.0, 2.0 ** min(self._consecutive_failures, 5))
+                    )
             finally:
                 self._socket = None
         self._queue = None
@@ -192,7 +202,17 @@ class BinanceSequencedProvider:
             last_event_received_ms=self._last_event_received_ms,
             reconnects=self._reconnects,
             sequence_gaps=self._sequence_gaps,
-            coverage_certifiable=(self._connected and depth_ready and clock_ready),
+            coverage_certifiable=(
+                self._connected
+                and depth_ready
+                and clock_ready
+                # Fail-closed eligibility gating (cycle-5 audit DEF-1): a
+                # provider that dropped queued trades or still holds
+                # unresolved gap rows cannot certify capture continuity,
+                # even while it currently looks healthy.
+                and self._unresolved_gaps == 0
+                and self._queue_dropped_trades == 0
+            ),
             detail=self._detail,
             last_trade_sequence=self._last_trade_id,
             last_book_sequence=self._last_depth_id,
@@ -203,6 +223,9 @@ class BinanceSequencedProvider:
             last_ws_received_ms=self._last_ws_received_ms,
             queue_dropped_trades=self._queue_dropped_trades,
             queue_dropped_books=self._queue_dropped_books,
+            clock_skew_events=self._clock.skew_events,
+            max_observed_skew_ms=self._clock.max_observed_skew_ms,
+            stream_gap_reasons=("clock_skew",) if self._skew_gaps else (),
             clock_offset_ms=self._clock_offset_ms,
             clock_uncertainty_ms=self._clock_uncertainty_ms,
             trade_watermark_ms=self._trade_watermark_ms,
@@ -261,6 +284,25 @@ class BinanceSequencedProvider:
             )
         elif event_type == "depthUpdate":
             self._queue_dropped_books += 1
+            # Cycle-2 audit AF-2: record the coalesced book as a books
+            # continuity gap so the outage is visible in evidence.
+            # Adversarial review D3: before the first book of a session there
+            # is no prior snapshot, so there is nothing provably missing —
+            # skip the fabricated zero-length gap row.
+            book_ms = int(
+                payload.get("E") or self._last_ws_received_ms or int(time.time() * 1000)
+            )
+            if self._book_watermark_ms is not None:
+                self._record_gap(
+                    self._symbol,
+                    "books",
+                    self._book_watermark_ms,
+                    max(book_ms, self._last_ws_received_ms or book_ms) + 1,
+                    complete=False,
+                    first_sequence=self._last_depth_id,
+                    last_sequence=self._last_depth_id,
+                    reasons=("queue_drop_book",),
+                )
             self._detail = (
                 f"queue_drop_book count={self._queue_dropped_books} "
                 f"pending={self._queue.qsize() if self._queue is not None else 0}"
@@ -280,6 +322,25 @@ class BinanceSequencedProvider:
         received_ms: int,
         session_id: str,
     ) -> list[TradeEvent]:
+        # Cycle-2 clock-skew guard: an event whose exchange timestamp is
+        # poisoned (skews from local receive time beyond tolerance) is
+        # refused and recorded as a clock_skew continuity gap — never
+        # silently trusted into the wrong window.
+        trade_ms = int(payload.get("T") or received_ms)
+        if not self._clock.check(trade_ms, received_ms):
+            self._skew_gaps += 1
+            self._detail = self._clock.last_skew_detail
+            self._record_gap(
+                symbol,
+                "trades",
+                trade_ms,
+                max(trade_ms + 1, received_ms),
+                complete=False,
+                first_sequence=None,
+                last_sequence=None,
+                reasons=("clock_skew",),
+            )
+            return []
         # Raw-trade IDs cannot be recovered without the authenticated
         # historicalTrades endpoint, so a gap is always unrecovered: flag the
         # affected interval fail-closed and continue the stream after it.
@@ -378,7 +439,22 @@ class BinanceSequencedProvider:
         if not applied:
             return None
         self._last_depth_id = int(payload["u"])
-        self._book_watermark_ms = int(payload["E"])
+        event_time_ms = int(payload["E"])
+        if not self._clock.check(event_time_ms, received_ms):
+            self._skew_gaps += 1
+            self._detail = self._clock.last_skew_detail
+            self._record_gap(
+                symbol,
+                "books",
+                event_time_ms,
+                max(event_time_ms + 1, received_ms),
+                complete=False,
+                first_sequence=self._last_depth_id,
+                last_sequence=self._last_depth_id,
+                reasons=("clock_skew",),
+            )
+            return None
+        self._book_watermark_ms = event_time_ms
         best = self._depth.best()
         if best is None:
             return None
@@ -386,7 +462,7 @@ class BinanceSequencedProvider:
         return BookEvent(
             provider=self.name,
             symbol=symbol,
-            exchange_time_ms=int(payload["E"]),
+            exchange_time_ms=event_time_ms,
             received_time_ms=received_ms,
             best_bid=best_bid,
             best_ask=best_ask,

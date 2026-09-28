@@ -544,15 +544,35 @@ class V7Store:
             """,
             (provider, symbol, start_ms, end_ms),
         ).fetchall()
-        coverage = self.connection.execute(
+        # Cycle-2 audit LOG-1: coverage completeness is intersection-scoped.
+        # The old narrowest-overlapping-row rule let a narrow complete row
+        # shadow a wide incomplete row that also overlapped the label window,
+        # so a window with a genuinely uncovered region could resolve
+        # scoreable. Now the window is complete only when at least one
+        # coverage row overlaps it AND no overlapping row is incomplete;
+        # exclusion reasons come from the narrowest overlapping row.
+        overlapping = self.connection.execute(
             """
             SELECT complete, reasons_json FROM coverage
             WHERE provider = ? AND symbol = ?
-              AND start_ms <= ? AND end_ms >= ?
-            ORDER BY (end_ms - start_ms) ASC LIMIT 1
+              AND start_ms < ? AND end_ms > ?
+            ORDER BY (end_ms - start_ms) ASC
             """,
-            (provider, symbol, start_ms, end_ms),
-        ).fetchone()
+            (provider, symbol, end_ms, start_ms),
+        ).fetchall()
+        incomplete_rows = [row for row in overlapping if not row["complete"]]
+        coverage_complete = bool(overlapping) and not incomplete_rows
+        if not overlapping:
+            coverage_reasons: tuple[str, ...] = ("missing_coverage",)
+        else:
+            # Name the defect: aggregate reasons from the incomplete rows
+            # (narrowest first) so the exclusion records the actual gap, not
+            # the shadowing complete row's (empty) reason set.
+            coverage_reasons = ()
+            for row in incomplete_rows:
+                for reason in json.loads(row["reasons_json"]):
+                    if reason not in coverage_reasons:
+                        coverage_reasons += (reason,)
         buy_rows = [row for row in rows if row["aggressor_side"] == "buy"]
         sell_rows = [row for row in rows if row["aggressor_side"] == "sell"]
         return Label(
@@ -562,10 +582,8 @@ class V7Store:
             sell_count=len(sell_rows),
             buy_quantity=sum((Decimal(row["quantity"]) for row in buy_rows), Decimal(0)),
             sell_quantity=sum((Decimal(row["quantity"]) for row in sell_rows), Decimal(0)),
-            coverage_complete=bool(coverage and coverage["complete"]),
-            exclusion_reasons=tuple(json.loads(coverage["reasons_json"]))
-            if coverage
-            else ("missing_coverage",),
+            coverage_complete=coverage_complete,
+            exclusion_reasons=coverage_reasons,
         )
 
     def latest_book_time(self, provider: str, symbol: str, before_ms: int) -> int | None:
@@ -655,6 +673,27 @@ class V7Store:
         manifest = json.loads(run["manifest_json"])
         scoreable = sum(counts.get(status.value, 0) for status in SCOREABLE_STATUSES)
         unresolved_gaps = self.unresolved_gap_count(manifest["provider"], manifest["symbol"])
+        # Cycle-2 audit GAP-2: surface WHY the stream is gapped. The 2026-07-31
+        # corpus corruption (silent queue drops) would have been invisible in
+        # the old status payload; now every gap reason class — queue drops,
+        # clock skew, reconnects, depth gaps — is named and counted here.
+        # Legacy v7 databases have no continuity_intervals table.
+        stream_gaps: dict[str, int] = {}
+        gap_reason_rows = (
+            self.connection.execute(
+                """
+                SELECT reasons_json, COUNT(*) AS count FROM continuity_intervals
+                WHERE provider = ? AND symbol = ? AND complete = 0
+                GROUP BY reasons_json
+                """,
+                (manifest["provider"], manifest["symbol"]),
+            ).fetchall()
+            if self.schema_version >= 8
+            else []
+        )
+        for gap_row in gap_reason_rows:
+            for reason in json.loads(gap_row["reasons_json"]):
+                stream_gaps[reason] = stream_gaps.get(reason, 0) + int(gap_row["count"])
         evidence = EvidenceSummary(
             integrity_state=integrity["state"],
             capture_quality=compute_capture_quality(
@@ -678,6 +717,7 @@ class V7Store:
             "lease": dict(lease) if lease else None,
             "integrity": integrity,
             "evidence": evidence.to_record(),
+            "stream": {"unresolved_gap_reasons": stream_gaps},
         }
 
     def eligible_rows(self, run_id: str) -> list[dict[str, Any]]:
@@ -1358,6 +1398,52 @@ class V7Store:
                 return False
         return True
 
+    def dataset_window_veto(self, provider: str, symbol: str) -> dict[str, dict[str, int]]:
+        """Cycle-4 audit F4: unresolved gap classes by stream, for dataset
+        provenance and fit-time gating.
+
+        Returns {stream_kind: {reason: episode_count}}. Trades-stream
+        websocket_reconnect episodes with a successful recovery attempt are
+        exempted (the overlay restored the missing rows); every other class
+        is a genuine capture defect. Trades classes are label-corrupting
+        (trades accumulate into labels); book classes are density-only
+        (books are state snapshots, so a coalesced snapshot is not missing
+        interval data) and are declared for transparency, not refusal.
+        """
+        if self.schema_version < 8:
+            return {}
+        veto: dict[str, dict[str, int]] = {}
+        rows = self.connection.execute(
+            """
+            SELECT stream_kind, reasons_json, start_ms, end_ms
+            FROM continuity_intervals
+            WHERE provider = ? AND symbol = ? AND complete = 0
+            """,
+            (provider, symbol),
+        ).fetchall()
+        for row in rows:
+            reasons = tuple(json.loads(row["reasons_json"]))
+            if (
+                row["stream_kind"] == "trades"
+                and reasons == ("websocket_reconnect",)
+            ):
+                covered = self.connection.execute(
+                    """
+                    SELECT 1 FROM recovery_attempts
+                    WHERE provider = ? AND symbol = ? AND stream_kind = 'trades'
+                      AND status = 'success'
+                      AND missing_from <= ? AND missing_to >= ?
+                    LIMIT 1
+                    """,
+                    (provider, symbol, row["start_ms"], row["end_ms"]),
+                ).fetchone()
+                if covered is not None:
+                    continue
+            stream = veto.setdefault(row["stream_kind"], {})
+            for reason in reasons:
+                stream[reason] = stream.get(reason, 0) + 1
+        return veto
+
     def save_provider_certification(
         self,
         certification_id: str,
@@ -1452,3 +1538,17 @@ class V7Store:
             """,
             (run_id, slot_start_ms, event_type, json.dumps(payload, sort_keys=True), now),
         )
+
+    def append_lifecycle_note(
+        self, run_id: str, event_type: str, payload: dict[str, Any]
+    ) -> None:
+        """Append a run-scoped diagnostic note to lifecycle_events.
+
+        Used for non-fatal anomalies (e.g. an event-loop stall that the
+        host-clock detector must NOT classify as a clock jump — 9j) so the
+        artifact records the event without failing the capture.
+        """
+        self._require_writable()
+        now = int(time.time() * 1000)
+        with self.transaction() as connection:
+            self._append_event(connection, run_id, None, event_type, payload, now)

@@ -394,3 +394,86 @@ def test_coalesced_episode_never_reduces_unresolved_window(tmp_path):
         assert store.interval_has_unresolved_gap("kucoin-sequenced", "btcusdt", 1600, 1900)
     finally:
         store.close()
+
+
+def _save_trade(store, trade_id, exchange_time_ms, side="buy"):
+    from decimal import Decimal
+
+    from exchange_q.domain import TradeEvent
+
+    store.save_trade(
+        TradeEvent(
+            provider="replay",
+            symbol="btcusdt",
+            exchange_trade_id=str(trade_id),
+            exchange_time_ms=exchange_time_ms,
+            received_time_ms=exchange_time_ms + 10,
+            aggressor_side=side,
+            price=Decimal("100"),
+            quantity=Decimal("1"),
+        )
+    )
+
+
+def test_build_label_requires_full_coverage_intersection(tmp_path):
+    """LOG-1 (cycle-2): a wide incomplete row overlapping the label window
+    must disqualify it even when a narrow complete row also overlaps — the
+    old narrowest-overlap rule let the complete row shadow real gaps."""
+    store = V7Store(str(tmp_path / "run.sqlite3"))
+    try:
+        store.create_run(_manifest())
+        _save_trade(store, 1, 1200)
+        store.mark_coverage("replay", "btcusdt", 1000, 1500, True)
+        store.mark_coverage("replay", "btcusdt", 0, 2100, False, ("test_gap",))
+        label = store.build_label("replay", "btcusdt", 1000, 2000)
+        assert label.coverage_complete is False
+        assert "test_gap" in label.exclusion_reasons
+    finally:
+        store.close()
+
+
+def test_build_label_complete_when_all_overlapping_rows_complete(tmp_path):
+    store = V7Store(str(tmp_path / "run.sqlite3"))
+    try:
+        store.create_run(_manifest())
+        _save_trade(store, 1, 1200)
+        store.mark_coverage("replay", "btcusdt", 1000, 1500, True)
+        store.mark_coverage("replay", "btcusdt", 0, 2100, True)
+        label = store.build_label("replay", "btcusdt", 1000, 2000)
+        assert label.coverage_complete is True
+        assert label.exclusion_reasons == ()
+    finally:
+        store.close()
+
+
+def test_build_label_missing_coverage_when_no_rows_overlap(tmp_path):
+    store = V7Store(str(tmp_path / "run.sqlite3"))
+    try:
+        store.create_run(_manifest())
+        _save_trade(store, 1, 1200)
+        label = store.build_label("replay", "btcusdt", 1000, 2000)
+        assert label.coverage_complete is False
+        assert label.exclusion_reasons == ("missing_coverage",)
+    finally:
+        store.close()
+
+
+def test_status_surfaces_stream_gap_reasons(tmp_path):
+    """GAP-2 (cycle-2): status must name and count every unresolved gap
+    reason class so silent queue drops / clock skew are visible to operators
+    and to the monitor."""
+    store = V7Store(str(tmp_path / "run.sqlite3"))
+    try:
+        store.create_run(_manifest())
+        store.record_continuity_gap(
+            "replay", "btcusdt", "trades", 1000, 2000,
+            complete=False, reasons=("queue_drop_trade",),
+        )
+        store.record_continuity_gap(
+            "replay", "btcusdt", "trades", 5000, 6000,
+            complete=False, reasons=("clock_skew",),
+        )
+        reasons = store.status("v8-run")["stream"]["unresolved_gap_reasons"]
+        assert reasons == {"queue_drop_trade": 1, "clock_skew": 1}
+    finally:
+        store.close()

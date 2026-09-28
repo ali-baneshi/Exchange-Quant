@@ -1,6 +1,7 @@
 import asyncio
 import json
 from argparse import Namespace
+from dataclasses import replace
 
 import pytest
 
@@ -9,6 +10,61 @@ from exchange_q.domain import ForecastStatus
 from exchange_q.providers.base import ProviderHealth
 from exchange_q.report import _slot_summary
 from exchange_q.store import V7Store
+
+
+def test_certification_live_soak_fails_on_clock_skew_events(tmp_path, monkeypatch):
+    """C-1 (cycle-7): a live soak during which the clock-skew guard fired is
+    not a clean soak — the certification must refuse it. The gate reads the
+    real health contract (getattr), so a provider that refuses events cannot
+    certify."""
+    from exchange_q import cli
+    from exchange_q.providers.base import ProviderHealth
+
+    async def passing_replay():
+        return {"passed": True}
+
+    async def passing_fault():
+        return {"passed": True}
+
+    class SkewedProvider:
+        name = "kucoin-sequenced"
+        adapter_revision = "test"
+
+        def health(self):
+            return ProviderHealth(
+                connected=True,
+                last_event_received_ms=1,
+                reconnects=0,
+                sequence_gaps=0,
+                coverage_certifiable=True,
+                unresolved_gaps=0,
+                clock_uncertainty_ms=100.0,
+                clock_skew_events=3,
+                max_observed_skew_ms=21_000.0,
+            )
+
+        async def events(self, _symbol):
+            yield object()
+            yield object()
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(cli, "run_replay_certification", passing_replay)
+    monkeypatch.setattr(cli, "run_fault_certification", passing_fault)
+    monkeypatch.setattr(cli, "_make_provider", lambda _name: SkewedProvider())
+    output = str(tmp_path / "cert.json")
+    parser = _parser()
+    args = parser.parse_args(
+        [
+            "provider-certify", "--provider", "kucoin-sequenced",
+            "--symbol", "btcusdt", "--duration-s", "1", "--output", output,
+        ]
+    )
+    assert asyncio.run(cli._certify_provider(parser, args)) == 2
+    payload = json.loads(__import__("pathlib").Path(output).read_text(encoding="utf-8"))
+    assert payload["live_soak"]["passed"] is False
+    assert payload["valid"] is False
 
 
 def test_provider_certification_fails_fast_on_collection_error(tmp_path, monkeypatch):
@@ -141,6 +197,26 @@ def test_doctor_diagnostic_ready():
     parser = _parser()
     args = parser.parse_args(["doctor", "--profile", "diagnostic"])
     assert asyncio.run(_doctor(parser, args)) == 0
+
+
+def test_doctor_diagnostic_fails_closed_without_artifact(monkeypatch, capsys):
+    """GAP-1 (cycle-6 audit): diagnostic doctor must compute readiness from
+    real checks — a missing bundled artifact must fail the preflight exactly
+    like the run command would at startup, never report ready:true."""
+    import exchange_q.cli as cli
+
+    monkeypatch.setattr(
+        cli,
+        "DIAGNOSTIC_PROFILE",
+        replace(cli.DIAGNOSTIC_PROFILE, artifact="missing-diagnostic-artifact.json"),
+    )
+    parser = _parser()
+    args = parser.parse_args(["doctor", "--profile", "diagnostic"])
+    assert asyncio.run(_doctor(parser, args)) == 2
+    output = capsys.readouterr().out
+    checks = json.loads(output[output.index("{") :])
+    assert checks["artifact_exists"] is False
+    assert checks["ready"] is False
 
 
 def test_doctor_primary_not_ready_without_study(tmp_path):
@@ -633,7 +709,9 @@ def test_stop_run_force_path_cancels_open_slots(tmp_path, monkeypatch):
 def _validated_primary_dataset(rows, *, run_mode="diagnostic"):
     """Wrap rows in the provenance envelope `fit --purpose primary` requires
     (R-4, hardening-23): primary fits must trace to an integrity-validated
-    sequenced capture."""
+    sequenced capture, and declare the stream-gap veto (adversarial review
+    D4 — a dataset without the declaration predates the trades-gap veto and
+    cannot prove a trades-gapless capture)."""
     import hashlib as _hashlib
 
     return {
@@ -654,6 +732,7 @@ def _validated_primary_dataset(rows, *, run_mode="diagnostic"):
             ],
             "integrity_validated": True,
         },
+        "stream_gap_veto": {},
         "rows": rows,
     }
 

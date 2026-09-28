@@ -18,6 +18,7 @@ from exchange_q.cli import SEQUENCED_PROVIDERS, _PROVIDER_CLASSES
 from exchange_q.providers.binance_ws import BinanceSequencedProvider
 from exchange_q.providers.htx_ws import HtxWebSocketProvider
 from exchange_q.providers.kucoin_ws import KucoinSequencedProvider
+from exchange_q.providers.base import ClockSanityGuard
 
 
 class _BreakOnceContext:
@@ -217,3 +218,111 @@ def test_every_sequenced_provider_is_under_contract():
         assert getattr(_PROVIDER_CLASSES[name], "adapter_revision", None), (
             f"{name} must declare an adapter_revision"
         )
+
+
+@pytest.mark.parametrize("provider_name", sorted(ADAPTERS))
+def test_dropped_trades_block_coverage_certification(provider_name):
+    """DEF-1 (cycle-6 audit): a provider that dropped queued trades must NOT
+    report coverage_certifiable — eligibility gating reads this flag, so a
+    dropped-trade provider that still looks healthy would let _resolve()
+    mark post-drop windows complete."""
+    adapter = ADAPTERS[provider_name]
+    gaps = []
+    provider = adapter.make(CaptureHooks(record_continuity_gap=_recorder(gaps)))
+    adapter.arm(provider)
+    # Simulate a fully healthy base state so only the drop counters differ.
+    provider._connected = True
+    provider._depth.synchronized = True
+    provider._clock_uncertainty_ms = 10.0
+    assert provider.health().coverage_certifiable is True
+
+    adapter.drop_trade(provider)
+
+    health = provider.health()
+    assert health.queue_dropped_trades >= 1
+    assert health.unresolved_gaps >= 1
+    assert health.coverage_certifiable is False
+
+
+def test_clock_sanity_guard_refuses_beyond_tolerance():
+    """Cycle-2: the guard accepts sane timestamps, refuses poisoned ones, and
+    tracks the observed-skew watermark + refusal counter for health surfacing."""
+    guard = ClockSanityGuard(tolerance_ms=1_000)
+    assert guard.check(exchange_time_ms=10_000, received_ms=10_500) is True
+    assert guard.check(exchange_time_ms=10_000, received_ms=62_000) is False
+    assert guard.skew_events == 1
+    assert guard.max_observed_skew_ms == 52_000.0
+    assert "clock_skew" in guard.last_skew_detail
+    guard.reset_session()
+    assert guard.max_observed_skew_ms == 0.0
+    assert guard.skew_events == 1  # lifetime refusals survive the reset
+
+
+def test_kucoin_trade_with_poisoned_timestamp_is_refused_with_gap():
+    """Cycle-2 Anomaly A: a trade whose exchange timestamp skews beyond the
+    tolerance is refused and recorded as a clock_skew gap — never silently
+    trusted into the wrong slot window."""
+    gaps = []
+    provider = KucoinSequencedProvider(
+        rest_get=lambda *_a, **_k: 1,
+        capture_hooks=CaptureHooks(record_continuity_gap=_recorder(gaps)),
+    )
+    provider._clock = ClockSanityGuard(tolerance_ms=1_000)
+    events = asyncio.run(
+        provider._trade_events(
+            {
+                "sequence": "7",
+                "tradeId": "7",
+                "side": "buy",
+                "price": "100",
+                "size": "1",
+                "time": 1_000,  # received at 60_000 → 59 s skew
+            },
+            "btcusdt",
+            60_000,
+            "sess",
+        )
+    )
+    assert events == []
+    assert provider._skew_gaps == 1
+    trades_gaps = [gap for gap in gaps if gap[0] == "trades"]
+    assert trades_gaps and trades_gaps[0][-1] == ("clock_skew",)
+    health = provider.health()
+    assert health.clock_skew_events == 1
+    assert health.max_observed_skew_ms == 59_000.0
+    assert health.stream_gap_reasons == ("clock_skew",)
+
+
+def test_binance_first_book_queue_drop_records_no_zero_length_gap():
+    """Adversarial review D3 (Binance branch): coalescing the FIRST book of a
+    session (book watermark still None) must not fabricate a zero-length
+    books gap row — the counter and detail still fire."""
+    gaps = []
+    provider = BinanceSequencedProvider(
+        capture_hooks=CaptureHooks(record_continuity_gap=_recorder(gaps))
+    )
+    provider._symbol = "btcusdt"
+    provider._book_watermark_ms = None
+    provider._queue = asyncio.Queue(maxsize=1)
+    provider._note_queue_drop(
+        {"stream": "btcusdt@depth", "data": {"e": "depthUpdate", "E": 5, "U": 1, "u": 2}}
+    )
+    assert provider._queue_dropped_books == 1
+    assert gaps == []
+    assert "queue_drop" in provider._detail
+
+
+def test_htx_book_skew_refusal_records_books_stream_gap():
+    """Adversarial review D2: a refused BOOK timestamp must land on the
+    books stream — the old hard-coded 'trades' stream_kind wrote the wrong
+    evidence row (harmless only while HTX is non-certifying)."""
+    gaps = []
+    provider = HtxWebSocketProvider(
+        capture_hooks=CaptureHooks(record_continuity_gap=_recorder(gaps))
+    )
+    provider._clock = ClockSanityGuard(tolerance_ms=1_000)
+    assert provider._refuse_skewed(1_000, 60_000, "books") is True
+    assert provider._refuse_skewed(1_000, 60_000) is True  # default stays trades
+    kinds = [(gap[0], gap[-1]) for gap in gaps]
+    assert ("books", ("clock_skew",)) in kinds
+    assert ("trades", ("clock_skew",)) in kinds

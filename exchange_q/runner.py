@@ -26,6 +26,10 @@ class LiveRunner:
     FIRST_EVENT_TIMEOUT_MS = 60_000
     STALL_TIMEOUT_MS = 120_000
     BACKPRESSURE_TIMEOUT_MS = 120_000
+    # NWD-1/NWD-2: wall-advance tolerated before declaring a host clock
+    # anomaly. 30 s is far above NTP slewing (<ms per poll) and
+    # ordinary clock-step noise, but far below any real capture gap.
+    SUSPEND_DETECT_MIN_JUMP_S = 30.0
     EVENT_POLL_TIMEOUT_S = 5.0
     STATUS_CHECK_EVENT_INTERVAL = 200
     BOOK_CHECKPOINT_INTERVAL = 100
@@ -63,6 +67,8 @@ class LiveRunner:
         self._write_batch_started_mono: float | None = None
         self._last_consumer_progress_ms: int | None = None
         self._last_seen_dropped_trades = 0
+        self._clock_anchor_wall_s: float | None = None
+        self._clock_anchor_mono_s: float | None = None
         self._install_capture_hooks()
 
     def _install_capture_hooks(self) -> None:
@@ -168,6 +174,10 @@ class LiveRunner:
                     continue
                 next_event = asyncio.create_task(events.__anext__())
                 self._last_consumer_progress_ms = int(time.time() * 1000)
+                # Keep the clock anchor fresh while events flow so the next
+                # timeout-path check measures only the quiet gap (stale
+                # anchors would overstate both wall and mono equally).
+                self._refresh_clock_anchor()
                 if self._stream_start_ms is None:
                     self._stream_start_ms = event.exchange_time_ms
                 self._write_batch.append(event)
@@ -291,7 +301,59 @@ class LiveRunner:
             if heartbeat_error is not None:
                 raise heartbeat_error
 
+    def _refresh_clock_anchor(self) -> None:
+        self._clock_anchor_wall_s = time.time()
+        self._clock_anchor_mono_s = time.monotonic()
+
+    def _check_host_clock(self) -> None:
+        # NWD-1/NWD-2: a large wall advance WITHOUT a matching monotonic
+        # advance means the host slept, resumed from sleep with a drifting
+        # RTC, or its realtime clock stepped — any of which poisons every
+        # wall-clock timestamp this run would write. Fail fast and honestly
+        # BEFORE the stall and backpressure branches can misread the gap
+        # (9h slept 11h as provider_stalled; 9i caught a 64.5 s uncontrolled
+        # RTC lunge within one 5 s poll).
+        #
+        # The pre-9j version compared wall to ITS OWN previous reading, so a
+        # ~30 s starvation of THIS event loop (9j: poll cadence missed while
+        # provider-side hooks kept stamping; host clock proven healthy by
+        # continuous journald stamps and a flat drift monitor) killed the run
+        # as a phantom "host_clock_jump". Wall and monotonic advance together
+        # through a stall, so that signature is recorded as a diagnostic
+        # note and the run survives; only genuine divergence fails the run.
+        wall_now_s = time.time()
+        mono_now_s = time.monotonic()
+        if self._clock_anchor_mono_s is not None:
+            wall_s = wall_now_s - self._clock_anchor_wall_s
+            mono_s = mono_now_s - self._clock_anchor_mono_s
+            if wall_s >= self.SUSPEND_DETECT_MIN_JUMP_S:
+                if wall_s - mono_s >= self.SUSPEND_DETECT_MIN_JUMP_S:
+                    raise RuntimeError(
+                        "host_clock_jump: wall clock advanced "
+                        f"{wall_s:.3f}s but the monotonic clock only "
+                        f"{mono_s:.3f}s while no events were processed; the "
+                        "host clock is not stable enough for evidence capture"
+                    )
+                self.store.append_lifecycle_note(
+                    self.manifest.run_id,
+                    "event_loop_stall",
+                    {
+                        "stall_s": round(wall_s, 3),
+                        "wall_s": round(wall_s, 3),
+                        "mono_s": round(mono_s, 3),
+                    },
+                )
+        self._refresh_clock_anchor()
+
     def _check_stream_watchdog(self, run_started_ms: int) -> None:
+        # NWD-1/NWD-2: wall-vs-monotonic consistency. A large jump means the
+        # host slept, resumed from sleep with a drifting RTC, or its
+        # realtime clock lunged for another reason — any of which poisons
+        # every wall-clock timestamp this run would write. Fail fast and
+        # honestly BEFORE the stall and backpressure branches can misread
+        # the gap (9h slept 11h as provider_stalled; 9i caught a 64.5 s
+        # uncontrolled RTC lunge within one 5 s poll).
+        self._check_host_clock()
         now_ms = int(time.time() * 1000)
         health = self.provider.health()
         if self._stream_start_ms is None:

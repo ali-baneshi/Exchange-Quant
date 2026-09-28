@@ -64,13 +64,18 @@ if run_stage dataset dataset; then
     # not count — that is exactly the repaired-corpus path, which is gated
     # separately by the explicit ALLOW_REPAIRED_CAPTURE=1 opt-in below.
     GAPS=$(python3 - "$CAPTURE_DB" <<'EOF'
-import sqlite3, sys
+import json, sqlite3, sys
 try:
     c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+    # Cycle-7: the bootstrap's H6 gate is TRADES-scoped, matching the
+    # runner's eligibility gate and the fit gate's stream_gap_veto check.
+    # Books are state snapshots — coalesced snapshots (queue_drop_book)
+    # lower snapshot density but cannot corrupt an accumulated trade count,
+    # so they are reported for transparency, not treated as a veto.
     n = c.execute(
         """
         SELECT COUNT(*) FROM continuity_intervals ci
-        WHERE ci.complete = 0
+        WHERE ci.complete = 0 AND ci.stream_kind = 'trades'
           AND NOT EXISTS (
               SELECT 1 FROM recovery_attempts r
               WHERE r.provider = ci.provider AND r.symbol = ci.symbol
@@ -80,14 +85,23 @@ try:
           )
         """
     ).fetchone()[0]
+    try:
+        books = c.execute(
+            "SELECT COUNT(*) FROM continuity_intervals"
+            " WHERE complete = 0 AND stream_kind = 'books'"
+        ).fetchone()[0]
+    except sqlite3.OperationalError:
+        books = 0
     c.close()
-    print(int(n))
+    print(json.dumps({"trades": int(n), "books": int(books)}))
 except sqlite3.OperationalError:
-    print(0)  # pre-v8 schema; dataset build itself refuses those
+    print(json.dumps({"trades": 0, "books": 0}))  # pre-v8 schema; dataset build refuses those
 EOF
 )
-    echo "[bootstrap] uncovered continuity gaps: $GAPS"
-    [ "$GAPS" -eq 0 ] || gate "capture has $GAPS uncovered continuity gap(s); repair proven reconnect gaps via 'continuity repair' or use a clean capture"
+    TRADE_GAPS=$(printf '%s' "$GAPS" | python3 -c "import json,sys; print(json.load(sys.stdin)['trades'])")
+    BOOK_GAPS=$(printf '%s' "$GAPS" | python3 -c "import json,sys; print(json.load(sys.stdin)['books'])")
+    echo "[bootstrap] uncovered trades-stream gaps: $TRADE_GAPS (books-stream coalesced episodes: $BOOK_GAPS — non-vetoing)"
+    [ "$TRADE_GAPS" -eq 0 ] || gate "capture has $TRADE_GAPS uncovered trades-stream gap(s); repair proven reconnect gaps via 'continuity repair' or use a clean capture"
     if [ -f "$CAPTURE_DB.overlay.sqlite3" ] && [ "${ALLOW_REPAIRED_CAPTURE:-0}" != "1" ]; then
         gate "repaired capture detected (overlay present); re-run with ALLOW_REPAIRED_CAPTURE=1 to accept a repaired corpus (provenance is recorded in the dataset manifest)"
     fi

@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import signal
 import sqlite3
 import sys
@@ -589,6 +590,34 @@ def _fit_artifact(
                     "diagnostic capture with label-recount drift must not "
                     "masquerade as primary evidence)"
                 )
+        # Cycle-4 audit F4: the dataset builder declares any non-repairable
+        # Cycle-5 consistency fix: only TRADES-stream gap classes veto the
+        # primary fit. Trades accumulate into labels, so a queue drop / clock
+        # skew / depth gap on the trades stream is label-corrupting and a
+        # primary corpus must be gapless there (repaired reconnects are the
+        # only accepted exception, via ALLOW_REPAIRED_CAPTURE=1). Books are
+        # state snapshots: coalesced snapshots lower density but cannot
+        # corrupt a trade count, so books-stream classes are declared for
+        # transparency and reviewed at study level, not refused here.
+        # Adversarial review D4: the veto declaration is part of the provenance
+        # contract — an older dataset without the key predates the trades-gap
+        # veto and must be refused, not silently treated as gapless (every
+        # other primary-fit provenance requirement fails closed on absence).
+        # D4 second-pass: the declaration must also BE a mapping — a null or
+        # non-dict value would bypass the trades-veto check entirely.
+        stream_gap_veto = payload.get("stream_gap_veto") if isinstance(payload, dict) else None
+        if not isinstance(stream_gap_veto, dict):
+            raise ValueError(
+                "refusing primary fit: dataset payload has no stream_gap_veto "
+                "declaration; rebuild it with 'exchange-q dataset build' (a "
+                "pre-veto dataset cannot prove a trades-gapless capture)"
+            )
+        trades_veto = stream_gap_veto.get("trades")
+        if trades_veto:
+            raise ValueError(
+                "refusing primary fit: capture has unresolved trades-stream gaps "
+                f"{trades_veto}; a primary corpus must be trades-gapless"
+            )
     if purpose == "primary" and len(rows) < PRIMARY_MIN_ROWS:
         raise ValueError(
             f"primary artifacts require at least {PRIMARY_MIN_ROWS} certified "
@@ -921,13 +950,21 @@ def _validate_certification(parser, study, profile):
 async def _doctor(parser, args) -> int:
     if args.profile == "diagnostic":
         provider_name = args.provider or DIAGNOSTIC_PROFILE.provider
+        # Diagnostic preflight must compute readiness from real checks, never
+        # hard-code it (cycle-5 audit GAP-1): a missing bundled artifact must
+        # fail the doctor exactly like the run command would at startup.
+        artifact_exists = os.path.isfile(DIAGNOSTIC_PROFILE.artifact)
+        # Cycle-6 audit AF-3: a disk-full failure mid-run fails closed (good)
+        # but takes the capture down with it; the doctor surfaces free space
+        # so the operator sees the problem before an 8-hour soak, not after.
         checks = {
             "profile": "diagnostic",
             "artifact": DIAGNOSTIC_PROFILE.artifact,
-            "artifact_exists": os.path.isfile(DIAGNOSTIC_PROFILE.artifact),
+            "artifact_exists": artifact_exists,
             "provider": provider_name,
             "primary_evidence": False,
-            "ready": True,
+            "disk_free_bytes": shutil.disk_usage(os.curdir).free,
+            "ready": artifact_exists,
         }
     else:
         study = _load_study(parser, args.study)
@@ -1151,6 +1188,11 @@ async def _certify_provider(parser, args) -> int:
             and health.unresolved_gaps == 0
             and health.clock_uncertainty_ms is not None
             and health.clock_uncertainty_ms <= 500
+            # Cycle-7 audit C-1: a soak through which the clock-skew guard
+            # fired is NOT clean — refused events are refused for a reason,
+            # and a certification must attest to a healthy feed, not merely
+            # to gating that worked after the fact.
+            and getattr(health, "clock_skew_events", 0) == 0
         ),
     }
     report = {
@@ -1282,17 +1324,22 @@ def _build_dataset(parser, args) -> int:
             if target_end > end:
                 break
             feature_start = target_start - args.lookback_s * 1000
-            # Skip windows that overlap unresolved continuity gaps rather than
-            # rejecting the entire capture for a localized defect. A window is
-            # only kept despite an unresolved gap when every overlapping gap
-            # is a websocket_reconnect episode with a successful overlay
-            # repair recorded (see exchange_q.repair) — any other defect kind
-            # keeps the window excluded.
+            # Cycle-4 audit F4: skip windows whose FEATURE or LABEL span
+            # overlaps an unresolved TRADES continuity gap rather than
+            # rejecting the entire capture. A window is only kept despite
+            # such a gap when every overlapping trades gap is a
+            # websocket_reconnect episode with a successful overlay repair
+            # recorded (see exchange_q.repair). Books-stream gaps are NOT
+            # window-vetoed here: books are state snapshots, so a coalesced
+            # snapshot lowers snapshot density but never corrupts an
+            # accumulated trade count; they are declared transparently in
+            # the payload's stream_gap_veto instead.
             if store.interval_has_unresolved_gap(
                 args.provider,
                 args.symbol.lower(),
                 feature_start,
                 target_end,
+                stream_kind="trades",
             ) and not store.window_fully_repaired(
                 args.provider,
                 args.symbol.lower(),
@@ -1321,6 +1368,7 @@ def _build_dataset(parser, args) -> int:
                     "total_count": label.trade_count,
                 }
             )
+        dataset_window_veto = store.dataset_window_veto(args.provider, args.symbol.lower())
         if not rows:
             parser.error("no certified development rows could be constructed")
         split_index = max(1, int(len(rows) * 0.8))
@@ -1344,6 +1392,12 @@ def _build_dataset(parser, args) -> int:
                 calibration_rows[-1]["feature"]["end_ms"] if calibration_rows else None
             ),
             "rows": rows,
+            # R-4: declare which non-repairable stream-gap classes were
+            # present (and therefore excluded by row-level coverage/feature
+            # checks), so fit-time refusal of repaired captures cannot be
+            # bypassed by a dataset whose provenance says "repaired" while
+            # unrepairable gaps existed.
+            "stream_gap_veto": dataset_window_veto,
             "continuity_repair": {
                 "overlay_used": overlay_attached,
                 "overlay_path": overlay_file if overlay_attached else None,

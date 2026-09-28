@@ -135,6 +135,14 @@ class RunConsole:
             "last_ws_received_ms": getattr(health, "last_ws_received_ms", None),
             "queue_dropped_trades": getattr(health, "queue_dropped_trades", 0),
             "queue_dropped_books": getattr(health, "queue_dropped_books", 0),
+            # Cycle-7: clock-skew guard + stream-gap visibility (GAP-2) in
+            # the operator's dashboard, matching the store.status stream
+            # block and the provider health contract.
+            "clock_skew_events": getattr(health, "clock_skew_events", 0),
+            "max_observed_skew_ms": getattr(health, "max_observed_skew_ms", 0.0),
+            "stream_gap_reasons": tuple(
+                getattr(health, "stream_gap_reasons", ()) or ()
+            ),
         }
         self._previous = snapshot
         return snapshot
@@ -197,6 +205,9 @@ class RunConsole:
             or previous_health.get("queue_dropped_trades")
             != provider_health.get("queue_dropped_trades")
             or previous_health.get("pending_events") != provider_health.get("pending_events")
+            # Cycle-7: a clock-skew refusal is a distinct operator event.
+            or previous_health.get("clock_skew_events", 0)
+            != provider_health.get("clock_skew_events", 0)
         ):
             print(
                 f"[exchange-q] PROVIDER connected={provider_health['connected']} "
@@ -204,6 +215,8 @@ class RunConsole:
                 f"gaps={provider_health['sequence_gaps']} "
                 f"pending={provider_health.get('pending_events', 0)} "
                 f"drop_trades={provider_health.get('queue_dropped_trades', 0)} "
+                f"skew={provider_health.get('clock_skew_events', 0)} "
+                f"max_skew_ms={int(provider_health.get('max_observed_skew_ms', 0.0))} "
                 f"detail={provider_health['detail'] or '-'}",
                 flush=True,
             )

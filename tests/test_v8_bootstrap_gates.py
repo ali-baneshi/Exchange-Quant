@@ -106,7 +106,9 @@ def test_pipeline_refuses_capture_with_unresolved_gap(tmp_path):
     result = _run_pipeline(database, "gatetest-gap")
     assert result.returncode == 2
     combined = result.stdout + result.stderr
-    assert "uncovered continuity gap(s)" in combined
+    # Cycle-7: the H6 gate is trades-scoped (books are snapshots), and the
+    # message names the stream explicitly.
+    assert "uncovered trades-stream gap(s)" in combined
     assert "continuity repair" in combined  # remedy is named
     # The refusal happens BEFORE any dataset is written.
     assert not (REPO_ROOT / "datasets" / "btcusdt-development-gatetest-gap.json").exists()
@@ -184,7 +186,7 @@ def test_pipeline_accepts_repaired_corpus_with_explicit_opt_in(tmp_path):
         # the 500-row floor (fixture corpus is tiny) — never reaching fit.
         assert result.returncode == 2
         combined = result.stdout + result.stderr
-        assert "uncovered continuity gaps: 0" in combined
+        assert "uncovered trades-stream gaps: 0" in combined
         assert "need >= 500" in combined
         assert dataset.exists()  # dataset built, then floor-gated
         payload_rows = __import__("json").loads(dataset.read_text(encoding="utf-8"))["rows"]

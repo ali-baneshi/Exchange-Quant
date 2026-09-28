@@ -685,3 +685,275 @@ def test_stream_exhaustion_reason_on_natural_end(tmp_path):
             assert row["exclusion_json"] == '["provider_stream_exhausted_before_slot_completion"]'
     finally:
         store.close()
+
+
+def test_wall_clock_jump_raises_host_clock_jump(tmp_path):
+    """Regression (NWD-1/NWD-2): a wall-clock jump vs the monotonic clock
+    must fail the run fast and honestly (host_clock_jump) instead of an
+    ambiguous provider_stalled hours later (9h slept 11h as provider_stalled)."""
+    import pytest
+
+    from exchange_q.providers.base import ProviderHealth
+
+    class SilentProvider:
+        name = "replay"
+
+        def __init__(self):
+            self._closed = False
+            self._sent = False
+
+        def health(self):
+            return ProviderHealth(
+                connected=not self._closed,
+                last_event_received_ms=1000 if self._sent else None,
+                reconnects=0,
+                sequence_gaps=0,
+                coverage_certifiable=not self._closed,
+            )
+
+        async def close(self):
+            self._closed = True
+
+        async def events(self, symbol):
+            # Let several poll-timeout watchdog checks anchor the wall clock
+            # BEFORE the first event, like a real run (checks every 5 s).
+            await asyncio.sleep(0.05)
+            if not self._sent:
+                self._sent = True
+                yield _trade("only", 100, "buy")
+            while True:
+                await asyncio.sleep(60)
+                yield _trade("never", 200, "sell")
+
+    model = NormalizedBornModel()
+    artifact = ModelArtifact(model.model_id, (0.0, 0.5, 1.0, 0.0, 1.0), 10)
+    manifest = RunManifest(
+        run_id="suspend-run",
+        symbol="btcusdt",
+        provider="replay",
+        model_artifact_hash=artifact.artifact_hash,
+        feature_policy="causal_trade_book_v1",
+        label_policy="half_open_streamed_trades_v1",
+        primary_metric="per_trade_negative_log_likelihood",
+        horizon_ms=1000,
+        lookback_ms=1000,
+        cadence_ms=1000,
+        minimum_label_trades=2,
+        target_eligible=5,
+    )
+    store = V7Store(str(tmp_path / "suspend.sqlite3"))
+    store.create_run(manifest)
+    try:
+        runner = LiveRunner(store, SilentProvider(), manifest, artifact)
+        runner.EVENT_POLL_TIMEOUT_S = 0.01
+        runner.SUSPEND_DETECT_MIN_JUMP_S = 10.0
+        real_time = time.time
+        state = {"frozen": real_time()}
+
+        def fake_time():
+            # Simulate the suspend signature: wall time leaps ~11h ahead of
+            # the real (monotonic-driven) clock once the stream has started.
+            if runner._stream_start_ms is not None:
+                return state["frozen"] + 40122.0
+            state["frozen"] = real_time()
+            return state["frozen"]
+
+        original_time = time.time
+        time.time = fake_time
+        try:
+            with pytest.raises(RuntimeError, match="host_clock_jump"):
+                asyncio.run(runner.run())
+        finally:
+            time.time = original_time
+        assert store.status(manifest.run_id)["status"] == "failed"
+    finally:
+        store.close()
+
+
+def test_loop_stall_with_healthy_clock_is_not_host_clock_jump(tmp_path):
+    """Regression (9j false positive, 2026-09-27): the watchdog re-anchors
+    only when the event loop reaches it. When the loop is starved for ~30 s
+    (9j: poll cadence missed while provider-side capture hooks kept
+    stamping) the wall reading jumps by the stall — but the monotonic clock
+    advanced with it. That is a process stall, NOT a host clock step:
+    journald wall stamps were continuous and the drift monitor saw no
+    realtime-vs-monotonic movement. The run must survive, and the stall
+    must be recorded as a diagnostic note instead of killing the capture."""
+    import json
+
+    from exchange_q.providers.base import ProviderHealth
+
+    class StallAnchoredProvider:
+        name = "replay"
+
+        def __init__(self):
+            self._closed = False
+            self._sent = False
+
+        def health(self):
+            return ProviderHealth(
+                connected=not self._closed,
+                # Real providers stamp wall ms; track the (patched) clock so
+                # the stall branch measures the true quiet gap.
+                last_event_received_ms=int(time.time() * 1000) if self._sent else None,
+                reconnects=0,
+                sequence_gaps=0,
+                coverage_certifiable=not self._closed,
+            )
+
+        async def close(self):
+            self._closed = True
+
+        async def events(self, symbol):
+            # Let pre-event watchdog checks anchor both clocks first.
+            await asyncio.sleep(0.05)
+            if not self._sent:
+                self._sent = True
+                yield _trade("only", 100, "buy")
+            # The stall window: the loop reaches the next check ~40 s of
+            # FAKE time later, with wall and monotonic advancing together.
+            await asyncio.sleep(0.2)
+            yield _trade("never", 200, "sell")
+
+    model = NormalizedBornModel()
+    artifact = ModelArtifact(model.model_id, (0.0, 0.5, 1.0, 0.0, 1.0), 10)
+    manifest = RunManifest(
+        run_id="loop-stall-run",
+        symbol="btcusdt",
+        provider="replay",
+        model_artifact_hash=artifact.artifact_hash,
+        feature_policy="causal_trade_book_v1",
+        label_policy="half_open_streamed_trades_v1",
+        primary_metric="per_trade_negative_log_likelihood",
+        horizon_ms=1000,
+        lookback_ms=1000,
+        cadence_ms=1000,
+        minimum_label_trades=2,
+        target_eligible=5,
+    )
+    store = V7Store(str(tmp_path / "loop-stall.sqlite3"))
+    store.create_run(manifest)
+    try:
+        runner = LiveRunner(store, StallAnchoredProvider(), manifest, artifact)
+        runner.EVENT_POLL_TIMEOUT_S = 0.01
+        runner.SUSPEND_DETECT_MIN_JUMP_S = 10.0
+        real_time = time.time
+        real_mono = time.monotonic
+        state = {"latched": False, "w0": 0.0, "m0": 0.0}
+
+        def fake_time():
+            if runner._stream_start_ms is not None and not state["latched"]:
+                state["latched"] = True
+                state["w0"] = real_time()
+            if state["latched"]:
+                return state["w0"] + 40.0 + (real_time() - state["w0"])
+            return real_time()
+
+        def fake_mono():
+            if state["latched"]:
+                return state["m0"] + 40.0 + (real_mono() - state["m0"])
+            return real_mono()
+
+        original_time = time.time
+        original_mono = time.monotonic
+        time.time = fake_time
+        time.monotonic = fake_mono
+        try:
+            asyncio.run(runner.run())  # must NOT raise host_clock_jump
+        finally:
+            time.time = original_time
+            time.monotonic = original_mono
+        final_status = store.status(manifest.run_id)["status"]
+        assert final_status == "stopped"
+        notes = store.connection.execute(
+            "SELECT payload_json FROM lifecycle_events WHERE event_type = 'event_loop_stall'"
+        ).fetchall()
+        assert notes, "loop stall was not recorded as a diagnostic note"
+        assert json.loads(notes[0]["payload_json"])["stall_s"] >= 30.0
+    finally:
+        store.close()
+
+
+def test_wall_clock_jump_wins_over_backpressure(tmp_path):
+    """NWD-1/NWD-2 ordering: a wall-vs-monotonic jump must classify as
+    host_clock_jump even while backpressure is active — the jump check runs
+    before the stall/backpressure branches, so a clock lunge during a
+    backlog is never misreported as a consumer stall."""
+    import pytest
+
+    from exchange_q.providers.base import ProviderHealth
+
+    class BackloggedSilentProvider:
+        name = "replay"
+
+        def __init__(self):
+            self._closed = False
+            self._sent = False
+
+        def health(self):
+            return ProviderHealth(
+                connected=not self._closed,
+                last_event_received_ms=1000 if self._sent else None,
+                reconnects=0,
+                sequence_gaps=0,
+                coverage_certifiable=not self._closed,
+                pending_events=512,
+                last_ws_received_ms=1000 if self._sent else None,
+            )
+
+        async def close(self):
+            self._closed = True
+
+        async def events(self, symbol):
+            # Anchor the wall clock with pre-event watchdog checks first.
+            await asyncio.sleep(0.05)
+            if not self._sent:
+                self._sent = True
+                yield _trade("only", 100, "buy")
+            while True:
+                await asyncio.sleep(60)
+                yield _trade("never", 200, "sell")
+
+    model = NormalizedBornModel()
+    artifact = ModelArtifact(model.model_id, (0.0, 0.5, 1.0, 0.0, 1.0), 10)
+    manifest = RunManifest(
+        run_id="suspend-backlog-run",
+        symbol="btcusdt",
+        provider="replay",
+        model_artifact_hash=artifact.artifact_hash,
+        feature_policy="causal_trade_book_v1",
+        label_policy="half_open_streamed_trades_v1",
+        primary_metric="per_trade_negative_log_likelihood",
+        horizon_ms=1000,
+        lookback_ms=1000,
+        cadence_ms=1000,
+        minimum_label_trades=2,
+        target_eligible=5,
+    )
+    store = V7Store(str(tmp_path / "suspend-backlog.sqlite3"))
+    store.create_run(manifest)
+    try:
+        runner = LiveRunner(store, BackloggedSilentProvider(), manifest, artifact)
+        runner.EVENT_POLL_TIMEOUT_S = 0.01
+        runner.SUSPEND_DETECT_MIN_JUMP_S = 10.0
+        runner.BACKPRESSURE_TIMEOUT_MS = 1
+        runner.STALL_TIMEOUT_MS = 1
+        real_time = time.time
+        state = {"frozen": real_time()}
+
+        def fake_time():
+            if runner._stream_start_ms is not None:
+                return state["frozen"] + 40122.0
+            state["frozen"] = real_time()
+            return state["frozen"]
+
+        original_time = time.time
+        time.time = fake_time
+        try:
+            with pytest.raises(RuntimeError, match="host_clock_jump"):
+                asyncio.run(runner.run())
+        finally:
+            time.time = original_time
+        assert store.status(manifest.run_id)["status"] == "failed"
+    finally:
+        store.close()

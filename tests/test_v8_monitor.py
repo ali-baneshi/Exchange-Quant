@@ -124,3 +124,67 @@ def test_warning_line_ignores_recovered_sequence_gaps():
     assert _warning_line(base, color=False) == ""
     base["provider_health"]["unresolved_gaps"] = 1
     assert "PROVIDER GAPS DETECTED" in _warning_line(base, color=False)
+
+
+def test_provider_log_line_includes_skew_counters(tmp_path, capsys):
+    """Cycle-7: the PROVIDER log line must carry the clock-skew guard
+    counters (refusals + observed-skew watermark) so an operator watching
+    the dashboard sees skew events the moment they happen."""
+    from exchange_q.monitor import RunConsole
+
+    store = V7Store(str(tmp_path / "run.sqlite3"))
+    try:
+        store.create_run(_manifest())
+        store.set_run_status("monitor-run", "running")
+        snapshot = monitor_snapshot(store, "monitor-run")
+        snapshot["database_path"] = "runs/monitor-run.sqlite3"
+
+        class _Health:
+            connected = True
+            last_event_received_ms = 1
+            reconnects = 0
+            sequence_gaps = 0
+            coverage_certifiable = False
+            detail = ""
+            last_trade_sequence = None
+            last_book_sequence = None
+            unresolved_gaps = 0
+            clock_offset_ms = None
+            clock_uncertainty_ms = None
+            trade_watermark_ms = None
+            book_watermark_ms = None
+            pending_events = 0
+            last_ws_received_ms = 1
+            queue_dropped_trades = 0
+            queue_dropped_books = 0
+            clock_skew_events = 2
+            max_observed_skew_ms = 17_250.0
+            stream_gap_reasons = ("clock_skew",)
+
+        class _Provider:
+            name = "replay"
+
+            def health(self):
+                return _Health()
+
+        console = RunConsole(
+            store,
+            "monitor-run",
+            provider=_Provider(),
+            database_path="runs/monitor-run.sqlite3",
+            artifact_path="artifact.json",
+            display="log",
+        )
+        snapshot["provider_health"] = console._snapshot()["provider_health"]
+        console._render_log(snapshot, None)
+    finally:
+        store.close()
+    output = capsys.readouterr().out
+    provider_lines = [
+        ln for ln in output.splitlines() if ln.startswith("[exchange-q] PROVIDER")
+    ]
+    assert provider_lines, "PROVIDER line must print on first render"
+    assert "skew=2" in provider_lines[0]
+    assert "max_skew_ms=17250" in provider_lines[0]
+    snap = console._previous
+    assert snap["provider_health"]["stream_gap_reasons"] == ("clock_skew",)

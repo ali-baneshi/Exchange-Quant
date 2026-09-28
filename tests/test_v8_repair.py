@@ -547,3 +547,198 @@ def test_base_database_untouched_after_repair(tmp_path):
         ]
     finally:
         store.close()
+
+
+def test_dataset_windows_survive_book_only_gaps(tmp_path):
+    """F4 (cycle-4): books-stream gaps (queue_drop_book) must NOT veto dataset
+    windows — books are state snapshots, so a coalesced snapshot never
+    corrupts an accumulated trade count. The defect class is declared in the
+    payload's stream_gap_veto instead, for fit-time transparency."""
+    database = _capture_with_gap(tmp_path)
+    store = V7Store(str(database))
+    try:
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "books", 10_000, 12_500,
+            complete=False, reasons=("queue_drop_book",),
+        )
+    finally:
+        store.close()
+    out = tmp_path / "dataset-book-gaps.json"
+    assert _build_dataset(database, out) == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    # The fixture also carries an unrepaird websocket_reconnect trades gap;
+    # it is declared (and its windows excluded) alongside the book gap.
+    assert payload["stream_gap_veto"] == {
+        "books": {"queue_drop_book": 1},
+        "trades": {"websocket_reconnect": 1},
+    }
+    starts = {row["feature"]["start_ms"] for row in payload["rows"]}
+    # The trades outage window is still excluded (real trades gap, unrepaird).
+    assert 9_000 not in starts
+    assert 8_000 in starts
+
+
+def test_dataset_trades_queue_drop_gap_excludes_overlapping_windows(tmp_path):
+    """F4 counterpart: a trades-stream queue_drop_trade gap keeps vetoing
+    overlapping windows (trades accumulate into labels; only proven
+    websocket_reconnect repairs restore them)."""
+    database = _capture_with_gap(tmp_path)
+    store = V7Store(str(database))
+    try:
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 10_000, 11_500,
+            complete=False, first_sequence=20, last_sequence=23,
+            reasons=("queue_drop_trade",),
+        )
+    finally:
+        store.close()
+    out = tmp_path / "dataset-trade-qdrop.json"
+    assert _build_dataset(database, out) == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    # Both defect classes are declared: the queue drop AND the fixture's
+    # unrepaird reconnect episode.
+    assert payload["stream_gap_veto"] == {
+        "trades": {"queue_drop_trade": 1, "websocket_reconnect": 1},
+    }
+    starts = {row["feature"]["start_ms"] for row in payload["rows"]}
+    assert 9_000 not in starts  # label [10_000, 11_000) overlaps the gap
+    assert 12_000 not in starts  # lookback [11_000, 12_000) overlaps it
+    assert 8_000 in starts  # label [9_000, 10_000) untouched
+
+
+def test_fit_purpose_primary_refuses_stream_gap_veto(tmp_path):
+    """F4 end-to-end: dataset declares the defect class; the primary fit gate
+    refuses the capture outright when the TRADES stream has unresolved gaps —
+    ALLOW_REPAIRED_CAPTURE cannot override a non-repairable defect class."""
+    from exchange_q import cli
+
+    database = _capture_with_gap(tmp_path)
+    store = V7Store(str(database))
+    try:
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "trades", 10_000, 11_500,
+            complete=False, first_sequence=20, last_sequence=23,
+            reasons=("queue_drop_trade",),
+        )
+    finally:
+        store.close()
+    out = tmp_path / "dataset-veto.json"
+    assert _build_dataset(database, out) == 0
+    with pytest.raises(ValueError, match="unresolved trades-stream gaps"):
+        cli._fit_artifact(
+            str(out), str(tmp_path / "artifact.json"), purpose="primary"
+        )
+
+
+def test_fit_purpose_primary_accepts_book_only_veto(tmp_path):
+    """F4 consistency (cycle-5): books-stream gap classes are declared for
+    transparency but do NOT refuse a primary fit — books are snapshots, not
+    accumulating counters, so they cannot corrupt labels. The trades outage
+    in the shared fixture is what would refuse; with it repaired-and-exempted
+    the book veto alone passes the gate."""
+    from exchange_q import cli
+    from exchange_q import repair as repair_mod
+
+    database = _capture_with_gap(tmp_path)
+    store = V7Store(str(database))
+    try:
+        # Prove the fixture's trades reconnect episode so the veto only
+        # carries the books class. (_capture_with_gap's run is "capture-run".)
+        repair_mod.repair_gap(
+            store, "capture-run",
+            rest_get=lambda path, params: [
+                # Soundness: histories must reach back PAST the gap start
+                # (10_000) — the @9_900 row proves coverage.
+                _history_row(19, 9_900),
+                _history_row(20, 10_100),
+                _history_row(21, 10_600),
+                _history_row(22, 11_100),
+                _history_row(23, 11_600),
+            ],
+            exchange_time_ms=100_000,
+        )
+        store.record_continuity_gap(
+            "kucoin-sequenced", "btcusdt", "books", 10_000, 12_500,
+            complete=False, reasons=("queue_drop_book",),
+        )
+    finally:
+        store.close()
+    out = tmp_path / "dataset-bookonly.json"
+    assert _build_dataset(database, out) == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["stream_gap_veto"] == {"books": {"queue_drop_book": 1}}
+    # The gate must NOT raise on a books-only veto (row-count gates still
+    # apply afterwards and are expected to fail at n≈38).
+    with pytest.raises(ValueError, match="certified development rows"):
+        cli._fit_artifact(
+            str(out), str(tmp_path / "artifact.json"), purpose="primary"
+        )
+
+
+def test_fit_purpose_primary_refuses_dataset_without_veto_declaration(tmp_path):
+    """Adversarial review D4: the stream_gap_veto declaration is part of the
+    primary provenance contract. A dataset built before the veto existed (or
+    with the key stripped) predates the trades-gap gate and must be refused —
+    otherwise the F4 veto is bypassed by provenance that merely looks old."""
+    from exchange_q import cli
+
+    database = _capture_with_gap(tmp_path)
+    store = V7Store(str(database))
+    try:
+        # Prove the fixture's reconnect gap so the builder emits an EMPTY
+        # (gapless) veto — the refusal below must come from the missing key,
+        # not from a declared defect.
+        repair.repair_gap(
+            store, "capture-run",
+            rest_get=lambda path, params: [
+                _history_row(19, 9_900),
+                _history_row(20, 10_100),
+                _history_row(21, 10_600),
+                _history_row(22, 11_100),
+                _history_row(23, 11_600),
+            ],
+            exchange_time_ms=100_000,
+        )
+    finally:
+        store.close()
+    out = tmp_path / "dataset-gapless.json"
+    assert _build_dataset(database, out) == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert "stream_gap_veto" in payload
+    del payload["stream_gap_veto"]  # simulate a pre-veto dataset
+    stripped = tmp_path / "dataset-no-veto.json"
+    stripped.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="stream_gap_veto"):
+        cli._fit_artifact(str(stripped), str(tmp_path / "artifact.json"), purpose="primary")
+
+
+def test_fit_purpose_primary_refuses_null_veto_declaration(tmp_path):
+    """Adversarial review D4, second pass: a dataset whose stream_gap_veto is
+    null (or any non-mapping) must be refused like a missing declaration — a
+    JSON null would otherwise bypass the trades-veto check entirely."""
+    from exchange_q import cli
+
+    database = _capture_with_gap(tmp_path)
+    store = V7Store(str(database))
+    try:
+        repair.repair_gap(
+            store, "capture-run",
+            rest_get=lambda path, params: [
+                _history_row(19, 9_900),
+                _history_row(20, 10_100),
+                _history_row(21, 10_600),
+                _history_row(22, 11_100),
+                _history_row(23, 11_600),
+            ],
+            exchange_time_ms=100_000,
+        )
+    finally:
+        store.close()
+    out = tmp_path / "dataset-gapless.json"
+    assert _build_dataset(database, out) == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    payload["stream_gap_veto"] = None
+    nulled = tmp_path / "dataset-null-veto.json"
+    nulled.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="stream_gap_veto"):
+        cli._fit_artifact(str(nulled), str(tmp_path / "artifact.json"), purpose="primary")

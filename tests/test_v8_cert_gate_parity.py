@@ -241,6 +241,7 @@ def test_primary_fit_refuses_undocumented_dataset(tmp_path):
             "runs": [{"run_id": "r", "mode": "diagnostic", "provider": "kucoin-sequenced"}],
             "integrity_validated": True,
         },
+        "stream_gap_veto": {},
         "rows": rows,
     }
     documented_path = _write_dataset("documented.json", documented)
