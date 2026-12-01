@@ -66,7 +66,6 @@ class BinanceSequencedProvider:
         self._depth = BinanceDepthBook()
         self._symbol = ""
         self._clock = ClockSanityGuard()
-        self._skew_gaps = 0
 
     def set_capture_hooks(self, hooks: CaptureHooks) -> None:
         self._capture_hooks = hooks
@@ -225,7 +224,7 @@ class BinanceSequencedProvider:
             queue_dropped_books=self._queue_dropped_books,
             clock_skew_events=self._clock.skew_events,
             max_observed_skew_ms=self._clock.max_observed_skew_ms,
-            stream_gap_reasons=("clock_skew",) if self._skew_gaps else (),
+            stream_gap_reasons=("clock_skew",) if self._clock.skew_events else (),
             clock_offset_ms=self._clock_offset_ms,
             clock_uncertainty_ms=self._clock_uncertainty_ms,
             trade_watermark_ms=self._trade_watermark_ms,
@@ -327,19 +326,14 @@ class BinanceSequencedProvider:
         # refused and recorded as a clock_skew continuity gap — never
         # silently trusted into the wrong window.
         trade_ms = int(payload.get("T") or received_ms)
-        if not self._clock.check(trade_ms, received_ms):
-            self._skew_gaps += 1
+        if self._clock.refuse_and_record(
+            trade_ms,
+            received_ms,
+            hooks=self._capture_hooks,
+            symbol=symbol,
+            stream_kind="trades",
+        ):
             self._detail = self._clock.last_skew_detail
-            self._record_gap(
-                symbol,
-                "trades",
-                trade_ms,
-                max(trade_ms + 1, received_ms),
-                complete=False,
-                first_sequence=None,
-                last_sequence=None,
-                reasons=("clock_skew",),
-            )
             return []
         # Raw-trade IDs cannot be recovered without the authenticated
         # historicalTrades endpoint, so a gap is always unrecovered: flag the
@@ -440,19 +434,16 @@ class BinanceSequencedProvider:
             return None
         self._last_depth_id = int(payload["u"])
         event_time_ms = int(payload["E"])
-        if not self._clock.check(event_time_ms, received_ms):
-            self._skew_gaps += 1
+        if self._clock.refuse_and_record(
+            event_time_ms,
+            received_ms,
+            hooks=self._capture_hooks,
+            symbol=symbol,
+            stream_kind="books",
+            first_sequence=self._last_depth_id,
+            last_sequence=self._last_depth_id,
+        ):
             self._detail = self._clock.last_skew_detail
-            self._record_gap(
-                symbol,
-                "books",
-                event_time_ms,
-                max(event_time_ms + 1, received_ms),
-                complete=False,
-                first_sequence=self._last_depth_id,
-                last_sequence=self._last_depth_id,
-                reasons=("clock_skew",),
-            )
             return None
         self._book_watermark_ms = event_time_ms
         best = self._depth.best()

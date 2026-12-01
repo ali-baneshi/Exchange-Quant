@@ -15,6 +15,10 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 from exchange_q.capture import CaptureHooks
 from exchange_q.domain import BookEvent, TradeEvent
 from exchange_q.providers.base import ClockSanityGuard, ProviderHealth
+from exchange_q.providers.recovery import (
+    BACKFILL_SESSION_ID,
+    RecoveryCoordinator,
+)
 
 # KuCoin /market/match and /api/v1/market/histories payload times are
 # nanoseconds; values that are already millisecond-scale are passed through.
@@ -93,22 +97,17 @@ class KucoinSequencedProvider:
         # provenance (see V7Store.window_fully_repaired) — the gap row
         # itself stays as evidence.
         self._enable_reconnect_recovery = enable_reconnect_recovery
-        # Cycle-6 audit DEF-3 follow-up / adversarial review D1: recovered
-        # rows must be consumed by the NEXT socket session, so they are
-        # buffered here as (gap_start_ms, gap_end_ms, messages) segments and
-        # seeded into the fresh session's queue after its welcome handshake —
-        # offering them into the dying session's queue orphaned them (events()
-        # rebinds _trade_queue per session).
-        self._pending_recovered: list[tuple[int, int, list[dict[str, Any]]]] = []
-        self._recovery_attempt_limit = 3
-        self._consecutive_failed_recoveries = 0
+        # Architecture pass: recovery policy (segments, bounds, soundness,
+        # attempt limit, provenance timing) lives in RecoveryCoordinator;
+        # this provider keeps only the I/O edges (REST fetch, queue offer,
+        # queue drain, row parsing at accept time).
+        self._recovery = RecoveryCoordinator(hooks_getter=lambda: self._capture_hooks)
         self._depth_ready = False
         self._depth_bootstrap_buffer: list[dict[str, Any]] = []
         self._depth_bootstrap_limit = 2_000
         self._trade_queue_maxsize = 4096
         self._session_id = ""
         self._clock = ClockSanityGuard()
-        self._skew_gaps = 0
 
     def set_capture_hooks(self, hooks: CaptureHooks) -> None:
         self._capture_hooks = hooks
@@ -202,6 +201,15 @@ class KucoinSequencedProvider:
                                     message.get("received_ms") or received_ms
                                 )
                                 yield message["event"]
+                                continue
+                            if message_type == "recovered_trade":
+                                self._last_event_received_ms = received_ms
+                                event = self._accept_recovered_trade(
+                                    message,
+                                    received_ms,
+                                )
+                                if event is not None:
+                                    yield event
                                 continue
                             if message_type == "message":
                                 self._last_event_received_ms = received_ms
@@ -342,7 +350,7 @@ class KucoinSequencedProvider:
             queue_dropped_books=self._queue_dropped_books,
             clock_skew_events=self._clock.skew_events,
             max_observed_skew_ms=self._clock.max_observed_skew_ms,
-            stream_gap_reasons=("clock_skew",) if self._skew_gaps else (),
+            stream_gap_reasons=("clock_skew",) if self._clock.skew_events else (),
         )
 
     async def _bullet_endpoint(self) -> tuple[str, float]:
@@ -639,237 +647,95 @@ class KucoinSequencedProvider:
         # treat only duplicates / regressions as defects.
         if self._last_trade_sequence is not None and sequence <= self._last_trade_sequence:
             return []
-        backfill_trade_id = payload.get("backfill_trade_id")
         event = self._parse_trade(payload, symbol, received_ms, session_id)
-        if backfill_trade_id is not None:
-            # Adversarial review D1: backfill rows were fetched from the REST
-            # histories endpoint; their historical exchange timestamps are
-            # authoritative and comparing them to the recovery fetch time is
-            # meaningless (the live guard would refuse any gap worth
-            # recovering). Identity is restored explicitly: _parse_trade
-            # rebuilds exchange_trade_id from the sequence, which would break
-            # the trades-table PK against the real ws tradeId.
-            object.__setattr__(event, "exchange_trade_id", str(backfill_trade_id))
-            object.__setattr__(event, "session_id", str(payload.get("backfill_session") or session_id))
-        elif not self._clock.check(event.exchange_time_ms, received_ms):
-            # Cycle-2 clock-skew guard: refuse the poisoned timestamp loudly
-            # (gap row) instead of silently slotting it into the wrong window.
-            self._skew_gaps += 1
+        # Cycle-2 clock-skew guard: refuse the poisoned timestamp loudly
+        # (gap row) instead of silently slotting it into the wrong window.
+        if self._clock.refuse_and_record(
+            event.exchange_time_ms,
+            received_ms,
+            hooks=self._capture_hooks,
+            symbol=symbol,
+            stream_kind="trades",
+            first_sequence=sequence,
+            last_sequence=sequence,
+        ):
             self._detail = self._clock.last_skew_detail
-            self._record_gap(
-                symbol,
-                "trades",
-                event.exchange_time_ms,
-                max(event.exchange_time_ms + 1, received_ms),
-                complete=False,
-                first_sequence=sequence,
-                last_sequence=sequence,
-                reasons=("clock_skew",),
-            )
             return []
         self._last_trade_sequence = sequence
         self._trade_watermark_ms = event.exchange_time_ms
         return [event]
 
+    def _accept_recovered_trade(
+        self, message: dict[str, Any], received_ms: int
+    ) -> TradeEvent | None:
+        """Accept one recovered_trade envelope: parse the exchange-native row
+        with its REAL identity (recovery.py owns provenance; recovered rows
+        never travel through the wire format), advance dedup/watermark
+        exactly like a live trade, and deliberately skip the live clock-skew
+        guard — recovered rows carry authoritative historical exchange
+        timestamps; comparing them to now would refuse every gap worth
+        recovering (adversarial review D1)."""
+        row = message["row"]
+        sequence = int(row["sequence"])
+        if self._last_trade_sequence is not None and sequence <= self._last_trade_sequence:
+            return None
+        event = TradeEvent(
+            provider=self.name,
+            symbol=self._symbol,
+            exchange_trade_id=str(row.get("tradeId", row.get("sequence"))),
+            exchange_time_ms=_kucoin_timestamp_ms(row.get("time"), received_ms),
+            received_time_ms=received_ms,
+            aggressor_side=str(row["side"]).lower(),
+            price=Decimal(str(row["price"])),
+            quantity=Decimal(str(row["size"])),
+            sequence=sequence,
+            session_id=BACKFILL_SESSION_ID,
+        )
+        self._last_trade_sequence = sequence
+        self._trade_watermark_ms = event.exchange_time_ms
+        return event
+
     async def _attempt_gap_recovery(self, gap_end_ms: int, *, received_hint_ms: int) -> None:
-        """GAP-3 wiring (v8r3 candidate): best-effort recovery of the most
-        recent reconnect gap via /market/histories. Recovery is soundness-
-        conservative: the REST histories response must reach back PAST the
-        gap start (proven by an oldest row strictly before the gap's
-        recorded first_sequence watermark interval), partial coverage fails
-        closed, and recovered rows carry a backfill- session tag so evidence
-        provenance stays explicit. The gap row itself is never deleted or
-        marked complete — dataset gating reads recovery_attempt provenance.
-        """
-        if self._capture_hooks.record_recovery is None:
-            return
-        # Adversarial review D1/D5: recovery attempts are bounded by the
-        # declared consecutive-failure limit (reset on success), and the
-        # most recent reconnect gap is recovered from the PRE-gap watermark.
-        if self._consecutive_failed_recoveries >= self._recovery_attempt_limit:
-            return
-        start_ms = self._trade_watermark_ms if self._trade_watermark_ms is not None else gap_end_ms
-        try:
-            rows = await self._get(
+        """GAP-3 wiring: delegate to the recovery coordinator
+        (providers/recovery.py), which owns the segment buffer, bounds and
+        soundness policy, the attempt limit, and provenance timing; this
+        method supplies only the REST fetch and the exchange's row-time
+        conversion."""
+        await self._recovery.attempt(
+            gap_end_ms=gap_end_ms,
+            trade_watermark_ms=self._trade_watermark_ms,
+            book_watermark_ms=self._book_watermark_ms,
+            received_hint_ms=received_hint_ms,
+            fetch=lambda: self._get(
                 "/api/v1/market/histories",
                 {"symbol": self.normalize_symbol(self._symbol)},
-            )
-            recovered: list[TradeEvent] = []
-            messages: list[dict[str, Any]] = []
-            oldest_exchange_ms: int | None = None
-            for row in rows or []:
-                exchange_ms = _kucoin_timestamp_ms(row.get("time"), received_hint_ms)
-                if oldest_exchange_ms is None or exchange_ms < oldest_exchange_ms:
-                    oldest_exchange_ms = exchange_ms
-                if exchange_ms <= start_ms:
-                    continue
-                if exchange_ms > gap_end_ms:
-                    continue
-                recovered.append(
-                    TradeEvent(
-                        provider=self.name,
-                        symbol=self._symbol,
-                        exchange_trade_id=str(row.get("tradeId", row.get("sequence"))),
-                        exchange_time_ms=exchange_ms,
-                        received_time_ms=received_hint_ms,
-                        aggressor_side=str(row["side"]).lower(),
-                        price=Decimal(str(row["price"])),
-                        quantity=Decimal(str(row["size"])),
-                        sequence=int(row["sequence"]),
-                        session_id="backfill-reconnect",
-                    )
-                )
-            # Soundness: histories must reach back past the gap start; a
-            # partial fetch (oldest row inside the gap) proves nothing about
-            # the pre-gap trades and fails closed.
-            if oldest_exchange_ms is None or oldest_exchange_ms > start_ms:
-                self._record_failed_recovery(
-                    start_ms,
-                    gap_end_ms,
-                    "histories response does not reach past the gap start",
-                )
-                return
-            # Adversarial review D1: recovered rows carry a backfill marker
-            # and buffer for the NEXT session. Live _trade_events parsing is
-            # deliberately NOT reused: the guard would refuse every historical
-            # timestamp (fetched now, fetched at gap time), the dying session
-            # would drop them on teardown, and _parse_trade rebuilds the
-            # exchange_trade_id from the sequence, breaking the trades-table
-            # PK (save_trade is INSERT OR IGNORE) for real tradeIds.
-            for event in sorted(recovered, key=lambda e: int(e.sequence or 0)):
-                messages.append(
-                    {
-                        "type": "message",
-                        "topic": f"/market/match:{self._symbol}",
-                        "data": {
-                            "sequence": str(event.sequence),
-                            "tradeId": event.exchange_trade_id,
-                            "side": event.aggressor_side,
-                            "price": str(event.price),
-                            "size": str(event.quantity),
-                            "time": event.exchange_time_ms,
-                            "backfill": True,
-                            "backfill_trade_id": event.exchange_trade_id,
-                            "backfill_session": event.session_id,
-                            "_gap_start_ms": start_ms,
-                            "_gap_end_ms": gap_end_ms,
-                        },
-                    }
-                )
-            # Success provenance is NOT recorded here: it is recorded when the
-            # rows are actually seeded into a consuming session (see
-            # _seed_pending_recovered). If the run ends before the next
-            # session, the gap stays unresolved and un-attested — fail-closed.
-            self._pending_recovered.append((start_ms, gap_end_ms, messages))
-        except (OSError, TimeoutError, ValueError, KeyError, json.JSONDecodeError) as exc:
-            self._record_failed_recovery(
-                start_ms,
-                gap_end_ms,
-                f"recovery error: {type(exc).__name__}: {exc}",
-            )
+            ),
+            row_time_ms=_kucoin_timestamp_ms,
+        )
 
     def _seed_pending_recovered(self) -> None:
-        """Adversarial review D1: hand buffered recovery segments to the fresh
-        session's queue after its welcome handshake and before the subscribe
-        request — at that point no market data can exist, so recovered rows
-        are parsed before any live trade and the sequence-dedup cannot drop
-        them. Success provenance is recorded only now, when the rows are
-        actually handed to a session that will consume them."""
-        if not self._pending_recovered:
-            return
-        pending = self._pending_recovered
-        self._pending_recovered = []
-        for start_ms, gap_end_ms, messages in pending:
-            for message in messages:
-                self._offer_trade_message(message)
-            if self._capture_hooks.record_recovery:
-                self._capture_hooks.record_recovery(
-                    "trades",
-                    start_ms,
-                    gap_end_ms,
-                    "success",
-                    len(messages),
-                    "in-provider reconnect recovery (v8r3 candidate)",
-                )
-        self._consecutive_failed_recoveries = 0
+        """Seed buffered recovery rows into the fresh session's queue after
+        the welcome handshake and before the subscribe request — the ordering
+        is load-bearing (seeding earlier lets _wait_for_welcome swallow the
+        rows; later lets live trades land first). Policy in recovery.py."""
+        self._recovery.seed_into(self._offer_trade_message)
 
     def _harvest_unconsumed_recovered(self) -> None:
-        """Re-buffer seeded-but-unconsumed backfill rows at session teardown so
-        they are re-seeded into the next session instead of being orphaned in
-        the abandoned queue. Live rows in the queue are left to the reconnect
-        gap that the break itself records; rows without gap bounds (never
-        provider-seeded) are ignored. Sequence dedup in _trade_events makes a
-        double delivery (harvested segment + a re-fetch covering the same
-        range) harmless."""
+        """Re-buffer unconsumed recovered rows at session teardown so a break
+        between seeding and consumption re-seeds them next session instead of
+        orphaning them while success provenance stands (policy in
+        recovery.py; this is the queue-drain edge)."""
         queue = self._trade_queue
         if queue is None:
             return
-        harvested: dict[tuple[int, int], list[dict[str, Any]]] = {}
-        while True:
+
+        def drain() -> dict[str, Any] | None:
             try:
-                message = queue.get_nowait()
+                return queue.get_nowait()
             except asyncio.QueueEmpty:
-                break
-            data = message.get("data") or {}
-            start_bound = data.get("_gap_start_ms")
-            end_bound = data.get("_gap_end_ms")
-            if not data.get("backfill") or start_bound is None or end_bound is None:
-                continue
-            harvested.setdefault((int(start_bound), int(end_bound)), []).append(message)
-        for (start_ms, end_ms), messages in harvested.items():
-            self._pending_recovered.append((start_ms, end_ms, messages))
+                return None
 
-    def _record_failed_recovery(self, start_ms: int, end_ms: int, detail: str) -> None:
-        self._consecutive_failed_recoveries += 1
-        if self._capture_hooks.record_recovery:
-            self._capture_hooks.record_recovery(
-                "trades",
-                start_ms,
-                end_ms,
-                "failed",
-                0,
-                detail,
-            )
-
-    async def _recover_trades(
-        self,
-        symbol: str,
-        missing_from: int,
-        missing_to: int,
-        received_ms: int,
-        session_id: str,
-    ) -> list[TradeEvent]:
-        market_symbol = self.normalize_symbol(symbol)
-        rows = await self._get(
-            "/api/v1/market/histories",
-            {"symbol": market_symbol},
-        )
-        recovered: list[TradeEvent] = []
-        for row in rows or []:
-            sequence = int(row["sequence"])
-            if sequence < missing_from:
-                continue
-            if sequence > missing_to:
-                break
-            exchange_time_ms = _kucoin_timestamp_ms(row.get("time"), received_ms)
-            recovered.append(
-                TradeEvent(
-                    provider=self.name,
-                    symbol=symbol,
-                    exchange_trade_id=str(row.get("tradeId", sequence)),
-                    exchange_time_ms=exchange_time_ms,
-                    received_time_ms=received_ms,
-                    aggressor_side=str(row["side"]).lower(),
-                    price=Decimal(str(row["price"])),
-                    quantity=Decimal(str(row["size"])),
-                    sequence=sequence,
-                    session_id=session_id,
-                )
-            )
-            if sequence >= missing_to:
-                break
-        recovered.sort(key=lambda event: int(event.sequence or 0))
-        return recovered
+        self._recovery.harvest(drain)
 
     def _parse_trade(
         self,
@@ -930,19 +796,16 @@ class KucoinSequencedProvider:
             return None
         self._last_depth_sequence = int(payload["sequenceEnd"])
         exchange_time_ms = int(payload.get("time", received_ms))
-        if not self._clock.check(exchange_time_ms, received_ms):
-            self._skew_gaps += 1
+        if self._clock.refuse_and_record(
+            exchange_time_ms,
+            received_ms,
+            hooks=self._capture_hooks,
+            symbol=symbol,
+            stream_kind="books",
+            first_sequence=self._last_depth_sequence,
+            last_sequence=self._last_depth_sequence,
+        ):
             self._detail = self._clock.last_skew_detail
-            self._record_gap(
-                symbol,
-                "books",
-                exchange_time_ms,
-                max(exchange_time_ms + 1, received_ms),
-                complete=False,
-                first_sequence=self._last_depth_sequence,
-                last_sequence=self._last_depth_sequence,
-                reasons=("clock_skew",),
-            )
             return None
         self._book_watermark_ms = exchange_time_ms
         best = self._depth.best()

@@ -284,7 +284,7 @@ def test_kucoin_trade_with_poisoned_timestamp_is_refused_with_gap():
         )
     )
     assert events == []
-    assert provider._skew_gaps == 1
+    assert provider._clock.skew_events == 1
     trades_gaps = [gap for gap in gaps if gap[0] == "trades"]
     assert trades_gaps and trades_gaps[0][-1] == ("clock_skew",)
     health = provider.health()

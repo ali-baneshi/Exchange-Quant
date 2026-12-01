@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Protocol, TypeAlias
 
+from exchange_q.capture import CaptureHooks
 from exchange_q.domain import BookEvent, TradeEvent
 
 ProviderEvent: TypeAlias = TradeEvent | BookEvent
@@ -43,6 +44,37 @@ class ClockSanityGuard:
             f"skew_ms={int(skew_ms)} tolerance_ms={int(self._tolerance_ms)}"
         )
         return False
+
+    def refuse_and_record(
+        self,
+        exchange_time_ms: int,
+        received_ms: int,
+        *,
+        hooks: CaptureHooks,
+        symbol: str,
+        stream_kind: str,
+        first_sequence: int | None = None,
+        last_sequence: int | None = None,
+    ) -> bool:
+        """Refusal policy in one place: True when the timestamp must be
+        refused, and the refusal is recorded as a clock_skew continuity gap
+        on the event's OWN stream (wrong-stream evidence was audit finding
+        D2) with the caller's sequence attribution. The skew counter is
+        owned by this guard — providers must not keep a duplicate.
+        """
+        if self.check(exchange_time_ms, received_ms):
+            return False
+        if hooks.record_continuity_gap is not None:
+            hooks.record_continuity_gap(
+                stream_kind,
+                exchange_time_ms,
+                max(exchange_time_ms + 1, received_ms),
+                complete=False,
+                first_sequence=first_sequence,
+                last_sequence=last_sequence,
+                reasons=("clock_skew",),
+            )
+        return True
 
     def reset_session(self) -> None:
         """Clear the observed-skew watermark on a fresh socket session; the

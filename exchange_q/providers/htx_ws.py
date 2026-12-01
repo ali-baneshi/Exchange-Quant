@@ -36,7 +36,6 @@ class HtxWebSocketProvider:
         self._socket = None
         self._capture_hooks = capture_hooks or CaptureHooks()
         self._clock = ClockSanityGuard()
-        self._skew_gaps = 0
         self._symbol = ""
         # Cycle-6 audit DEF-3: backoff keys on CONSECUTIVE failures.
         self._consecutive_failures = 0
@@ -148,33 +147,18 @@ class HtxWebSocketProvider:
 
     def _refuse_skewed(self, exchange_time_ms: int, received_ms: int, stream_kind: str = "trades") -> bool:
         """True when the event timestamp must be refused (clock-skew guard).
-        A refusal records a clock_skew continuity gap on the event's own
-        stream — conservative, evidence-disqualifying, never silent."""
-        if self._clock.check(exchange_time_ms, received_ms):
-            return False
-        self._skew_gaps += 1
-        self._detail = self._clock.last_skew_detail
-        self._record_gap(
-            self._symbol or "unknown",
+        The refusal policy and its evidence row live in ClockSanityGuard
+        (one owner across all adapters); this is the HTX call site."""
+        refused = self._clock.refuse_and_record(
             exchange_time_ms,
             received_ms,
+            hooks=self._capture_hooks,
+            symbol=self._symbol or "unknown",
             stream_kind=stream_kind,
         )
-        return True
-
-    def _record_gap(
-        self, symbol: str, start_ms: int, end_ms: int, *, stream_kind: str = "trades"
-    ) -> None:
-        if self._capture_hooks.record_continuity_gap:
-            self._capture_hooks.record_continuity_gap(
-                stream_kind,
-                start_ms,
-                max(start_ms + 1, end_ms),
-                complete=False,
-                first_sequence=None,
-                last_sequence=None,
-                reasons=("clock_skew",),
-            )
+        if refused:
+            self._detail = self._clock.last_skew_detail
+        return refused
 
     def health(self) -> ProviderHealth:
         return ProviderHealth(
@@ -186,7 +170,7 @@ class HtxWebSocketProvider:
             detail=self._detail,
             clock_skew_events=self._clock.skew_events,
             max_observed_skew_ms=self._clock.max_observed_skew_ms,
-            stream_gap_reasons=("clock_skew",) if self._skew_gaps else (),
+            stream_gap_reasons=("clock_skew",) if self._clock.skew_events else (),
         )
 
     @staticmethod

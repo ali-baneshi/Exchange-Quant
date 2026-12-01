@@ -5,6 +5,10 @@ import websockets
 from websockets.exceptions import ConnectionClosed
 
 from exchange_q.providers.kucoin_ws import KucoinDepthBook, KucoinSequencedProvider
+from exchange_q.providers.recovery import (
+    BACKFILL_SESSION_ID,
+    recovered_envelope,
+)
 
 
 def test_depth_book_resync_after_gap():
@@ -26,27 +30,6 @@ def test_depth_book_resync_after_gap():
                 "changes": {"bids": [], "asks": []},
             }
         )
-
-
-def test_trade_recovery_uses_rest():
-    provider = KucoinSequencedProvider(
-        rest_get=lambda path, params: (
-            [
-                {
-                    "sequence": "3",
-                    "side": "buy",
-                    "price": "100",
-                    "size": "1",
-                    "time": 200,
-                }
-            ]
-            if path == "/api/v1/market/histories"
-            else 1
-        )
-    )
-    recovered = asyncio.run(provider._recover_trades("btcusdt", 3, 3, 100, "sess"))
-    assert len(recovered) == 1
-    assert recovered[0].sequence == 3
 
 
 def test_in_provider_reconnect_recovery_off_by_default():
@@ -71,10 +54,15 @@ def test_in_provider_reconnect_recovery_success_and_provenance():
             [
                 # 900 < gap start 1000: proves histories reach past the gap.
                 {"sequence": "9", "side": "buy", "price": "100", "size": "1", "time": 900},
-                {"sequence": "10", "side": "sell", "price": "100", "size": "1", "time": 1100},
-                {"sequence": "11", "side": "buy", "price": "100", "size": "1", "time": 1200},
+                # Adversarial review pass 3 (F1): exactly AT the gap start —
+                # the watermark ms is truncated from a finer clock, so a
+                # same-ms trade with a higher sequence can be genuinely
+                # missing; it must be recovered, not dropped.
+                {"sequence": "10", "side": "sell", "price": "100", "size": "1", "time": 1000},
+                {"sequence": "11", "side": "sell", "price": "100", "size": "1", "time": 1100},
+                {"sequence": "12", "side": "buy", "price": "100", "size": "1", "time": 1200},
                 # outside the gap: must be dropped
-                {"sequence": "12", "side": "buy", "price": "100", "size": "1", "time": 5000},
+                {"sequence": "13", "side": "buy", "price": "100", "size": "1", "time": 5000},
             ]
             if path == "/api/v1/market/histories"
             else 1
@@ -91,19 +79,20 @@ def test_in_provider_reconnect_recovery_success_and_provenance():
     asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=int(_time.time() * 1000)))
     # No success record yet — the rows have not been handed to a session.
     assert recoveries == []
-    assert provider._pending_recovered == [(1000, 1500, provider._pending_recovered[0][2])]
-    buffered = provider._pending_recovered[0][2]
-    assert [int(item["data"]["sequence"]) for item in buffered] == [10, 11]
-    assert all(item["data"]["time"] > 1000 for item in buffered)
-    assert all(item["data"]["backfill"] is True for item in buffered)
+    segments = provider._recovery.segments
+    assert len(segments) == 1
+    assert (segments[0].start_ms, segments[0].end_ms) == (1000, 1500)
+    assert [int(row["sequence"]) for row in segments[0].rows] == [10, 11, 12]
+    assert all(int(row["time"]) >= 1000 for row in segments[0].rows)
     # ...and seeding the fresh session records success and drains the buffer.
     provider._trade_queue = asyncio.Queue(maxsize=64)
     provider._seed_pending_recovered()
-    assert recoveries == [("trades", "success", 2)]
-    assert provider._consecutive_failed_recoveries == 0
-    assert provider._pending_recovered == []
+    assert recoveries == [("trades", "success", 3)]
+    assert provider._recovery.consecutive_failures == 0
+    assert provider._recovery.segments == []
     queued = [provider._trade_queue.get_nowait() for _ in range(provider._trade_queue.qsize())]
-    assert [int(item["data"]["sequence"]) for item in queued] == [10, 11]
+    assert [int(item["row"]["sequence"]) for item in queued] == [10, 11, 12]
+    assert all(item["type"] == "recovered_trade" for item in queued)
 
 
 def test_in_provider_reconnect_recovery_fails_closed_on_partial_history():
@@ -130,44 +119,54 @@ def test_in_provider_reconnect_recovery_fails_closed_on_partial_history():
     provider._trade_watermark_ms = 1000
     asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=2000))
     assert recoveries == [("trades", "failed", 0)]
-    assert provider._pending_recovered == []
+    assert provider._recovery.segments == []
 
 
-def test_backfill_rows_parse_without_skew_refusal_and_keep_identity():
-    """Adversarial review D1: backfill rows carry historical exchange
-    timestamps, so the live clock-skew guard must NOT refuse them (the old
-    path refused any recovered gap longer than the 15 s tolerance — recovery
-    recorded success while zero rows persisted). Identity is also restored:
-    _parse_trade rebuilds exchange_trade_id from the sequence, which would
-    break the trades-table PK against the real ws tradeId."""
+def test_recovered_trade_acceptance_keeps_identity_and_skips_skew_guard():
+    """Adversarial review D1: recovered rows carry authoritative historical
+    exchange timestamps, so the live clock-skew guard must NOT refuse them
+    (the old path refused any recovered gap longer than the 15 s tolerance —
+    recovery recorded success while zero rows persisted). Identity is built
+    from the row directly (no wire-format round-trip, no post-parse surgery):
+    the real tradeId keeps the trades-table PK, and the backfill session tag
+    keeps provenance explicit."""
     provider = KucoinSequencedProvider(rest_get=lambda *_a, **_k: 1)
+    provider._symbol = "btcusdt"
     provider._last_trade_sequence = 5
-    events = asyncio.run(
-        provider._trade_events(
+    event = provider._accept_recovered_trade(
+        recovered_envelope(
             {
                 "sequence": "9",
-                "tradeId": "9",
+                "tradeId": "77777",
                 "side": "buy",
                 "price": "100",
                 "size": "1",
                 # Historical timestamp far in the past relative to received_ms.
                 "time": 100,
-                "backfill": True,
-                "backfill_trade_id": "77777",
-                "backfill_session": "recovered-session",
             },
-            "btcusdt",
-            10_000_000,
-            "live-session",
-        )
+            1000,
+            1500,
+        ),
+        10_000_000,
     )
-    assert len(events) == 1
-    event = events[0]
-    assert provider._skew_gaps == 0  # no clock_skew refusal for backfill rows
+    assert event is not None
+    assert provider._clock.skew_events == 0  # no clock_skew refusal for recovered rows
     assert provider._last_trade_sequence == 9  # dedup + watermark still advance
     assert provider._trade_watermark_ms == 100
     assert event.exchange_trade_id == "77777"  # real tradeId, not sequence-derived
-    assert event.session_id == "recovered-session"  # backfill provenance tag
+    assert event.session_id == BACKFILL_SESSION_ID  # backfill provenance tag
+    # A duplicate (sequence already accepted) is dropped at accept time.
+    assert (
+        provider._accept_recovered_trade(
+            recovered_envelope(
+                {"sequence": "9", "side": "buy", "price": "100", "size": "1", "time": 100},
+                1000,
+                1500,
+            ),
+            10_000_000,
+        )
+        is None
+    )
 
 
 def test_recovery_stops_after_consecutive_failure_limit():
@@ -175,8 +174,17 @@ def test_recovery_stops_after_consecutive_failure_limit():
     enforced — after three consecutive failed recoveries no further attempts
     (and no further failure records) are made; success resets the counter."""
     recoveries = []
+    sound_rows = [
+        {"sequence": "9", "side": "buy", "price": "100", "size": "1", "time": 900},
+        {"sequence": "10", "side": "buy", "price": "100", "size": "1", "time": 1200},
+    ]
+    responses = {"histories": list(sound_rows)}
     provider = KucoinSequencedProvider(
-        rest_get=lambda *_a, **_k: [],
+        rest_get=lambda path, params: (
+            list(responses["histories"])
+            if path == "/api/v1/market/histories"
+            else 1
+        ),
         capture_hooks=__import__("exchange_q.capture", fromlist=["CaptureHooks"]).CaptureHooks(
             record_recovery=lambda kind, a, b, status, count, detail: recoveries.append(status)
         ),
@@ -184,14 +192,30 @@ def test_recovery_stops_after_consecutive_failure_limit():
     )
     provider._symbol = "btcusdt"
     provider._trade_watermark_ms = 1000
-    for _ in range(5):
-        asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=2000))
-    # Empty histories fails the reach-past-gap-start soundness check.
-    assert len(recoveries) == 3  # bounded, not 5
-    assert provider._consecutive_failed_recoveries == 3
-    provider._consecutive_failed_recoveries = 0  # as a success would reset it
+    # A sound attempt buffers a segment; provenance fires only at seed time.
     asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=2000))
-    assert len(recoveries) == 4
+    assert recoveries == []
+    assert len(provider._recovery.segments) == 1
+    # Three consecutive failures (empty histories fails the reach-past-gap
+    # soundness check) trip the limit; further attempts are blocked.
+    responses["histories"] = []
+    for _ in range(3):
+        asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=2000))
+    assert recoveries == ["failed", "failed", "failed"]
+    assert provider._recovery.consecutive_failures == 3
+    for _ in range(2):
+        asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=2000))
+    assert len(recoveries) == 3  # bounded, not 5
+    # Seeding the still-buffered segment attests success AND resets the
+    # counter, re-enabling attempts. (With no buffered segment, the limit is
+    # a fail-closed kill switch for the provider's lifetime.)
+    provider._trade_queue = asyncio.Queue(maxsize=8)
+    provider._seed_pending_recovered()
+    assert recoveries == ["failed", "failed", "failed", "success"]
+    assert provider._recovery.consecutive_failures == 0
+    responses["histories"] = list(sound_rows)
+    asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=2000))
+    assert len(provider._recovery.segments) == 1  # attempts resumed
 
 
 def test_duplicate_trade_sequence_is_ignored():
@@ -606,13 +630,13 @@ def test_recovery_rows_survive_welcome_handshake(monkeypatch):
                 break
         assert attempts["n"] == 2, "session 2 must have been attempted"
         assert not first_task.done(), "generator must be blocked in the handshake"
-        assert provider._pending_recovered, "session-1 break must buffer recovery rows"
+        assert provider._recovery.segments, "session-1 break must buffer recovery rows"
         assert recoveries == [], "no success record before the handshake seeds rows"
         provider._offer_control({"type": "welcome"})
         first = await asyncio.wait_for(first_task, timeout=5)
         assert subscribed["count"] == 2  # both topics subscribed, after seeding
         assert recoveries == [("success", 2)], recoveries
-        assert provider._pending_recovered == []
+        assert provider._recovery.segments == []
         second = await asyncio.wait_for(gen.__anext__(), timeout=5)
         await provider.close()
         await gen.aclose()
@@ -631,27 +655,22 @@ def test_harvest_rebuffers_unconsumed_backfill_rows():
     bounds) for the next session and drops live rows to the reconnect gap."""
     provider = KucoinSequencedProvider(rest_get=lambda *_a, **_k: 1)
     provider._trade_queue = asyncio.Queue(maxsize=8)
-    backfill_one = {
-        "type": "message",
-        "topic": "/market/match:btcusdt",
-        "data": {"sequence": "10", "backfill": True, "_gap_start_ms": 1000, "_gap_end_ms": 1500},
-    }
-    backfill_two = {
-        "type": "message",
-        "topic": "/market/match:btcusdt",
-        "data": {"sequence": "11", "backfill": True, "_gap_start_ms": 1000, "_gap_end_ms": 1500},
-    }
+    row_one = {"sequence": "10", "side": "buy", "price": "100", "size": "1", "time": 1100}
+    row_two = {"sequence": "11", "side": "buy", "price": "100", "size": "1", "time": 1200}
     live = {
         "type": "message",
         "topic": "/market/match:btcusdt",
         "data": {"sequence": "30", "time": 9000},
     }
-    provider._offer_trade_message(backfill_one)
+    provider._offer_trade_message(recovered_envelope(row_one, 1000, 1500))
     provider._offer_trade_message(live)
-    provider._offer_trade_message(backfill_two)
+    provider._offer_trade_message(recovered_envelope(row_two, 1000, 1500))
     provider._harvest_unconsumed_recovered()
     assert provider._trade_queue.empty()
-    assert provider._pending_recovered == [(1000, 1500, [backfill_one, backfill_two])]
+    segments = provider._recovery.segments
+    assert len(segments) == 1
+    assert (segments[0].start_ms, segments[0].end_ms) == (1000, 1500)
+    assert list(segments[0].rows) == [row_one, row_two]
 
 
 def test_seed_pending_recovered_noop_without_buffer():
@@ -660,3 +679,44 @@ def test_seed_pending_recovered_noop_without_buffer():
     provider._trade_queue = asyncio.Queue(maxsize=8)
     provider._seed_pending_recovered()
     assert provider._trade_queue.empty()
+
+
+def test_recovery_with_no_trades_seen_ranges_from_book_watermark():
+    """Adversarial review pass 3 (F2): a break before the first trade leaves
+    trade_watermark_ms None, and the reconnect gap row starts at the BOOK
+    watermark. Ranging the recovery from gap_end instead produced an empty
+    interval that passed soundness vacuously and seeded a zero-row success
+    attestation over [gap_end, gap_end] — evidence that could never cover the
+    real gap, leaving it permanently unrepairable. The recovery must range
+    from the book watermark and genuinely restore the gap's trades."""
+    recoveries = []
+    provider = KucoinSequencedProvider(
+        rest_get=lambda path, params: (
+            [
+                # 400 < book watermark 500: proves histories reach past it.
+                {"sequence": "7", "side": "buy", "price": "100", "size": "1", "time": 400},
+                {"sequence": "8", "side": "sell", "price": "100", "size": "1", "time": 900},
+                {"sequence": "9", "side": "buy", "price": "100", "size": "1", "time": 1400},
+            ]
+            if path == "/api/v1/market/histories"
+            else 1
+        ),
+        capture_hooks=__import__("exchange_q.capture", fromlist=["CaptureHooks"]).CaptureHooks(
+            record_recovery=lambda kind, a, b, status, count, detail: recoveries.append(
+                (kind, a, b, status, count)
+            )
+        ),
+        enable_reconnect_recovery=True,
+    )
+    provider._symbol = "btcusdt"
+    # No trade ever delivered; books were seen up to t=500.
+    provider._book_watermark_ms = 500
+    asyncio.run(provider._attempt_gap_recovery(1500, received_hint_ms=10_000))
+    segments = provider._recovery.segments
+    assert len(segments) == 1
+    assert (segments[0].start_ms, segments[0].end_ms) == (500, 1500)  # real interval, not the vacuous (1500, 1500)
+    assert [int(row["sequence"]) for row in segments[0].rows] == [8, 9]
+    # Seeding attests success over the REAL gap bounds.
+    provider._trade_queue = asyncio.Queue(maxsize=64)
+    provider._seed_pending_recovered()
+    assert recoveries == [("trades", 500, 1500, "success", 2)]
