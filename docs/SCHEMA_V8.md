@@ -1,106 +1,79 @@
 # Schema v8
 
-Exchange-Q schema v8 separates diagnostic pipeline validation from primary-capable
-research evidence.
+The tracked writer uses schema `8` and implementation revision `v8r1`. The
+per-run SQLite database is the authoritative record; the schema and policy IDs
+identify compatibility, not independent proof of data completeness.
 
 ## Evidence axes
 
-| Axis | Values | Meaning |
-|------|--------|---------|
-| System integrity | `valid`, `valid_so_far`, `quarantined` | Lifecycle and persistence are internally consistent |
-| Capture quality | `certified`, `uncertified`, `gapped` | Continuity and freshness of sequenced capture |
-| Evidence status | `diagnostic`, `unscoreable`, `scoreable` | Whether outcomes may be used as scored research evidence |
+| Axis | Examples | Meaning |
+|---|---|---|
+| System integrity | `valid`, `valid_so_far`, `quarantined` | Recorded lifecycle and persistence consistency |
+| Capture quality | `certified`, `uncertified`, `gapped` | Recorded continuity and provider health |
+| Evidence status | `diagnostic`, `unscoreable`, `scoreable` | Mode and scoring eligibility |
 
-These axes are independent. A run may have valid integrity while remaining
-diagnostic-only or unscoreable.
+These are distinct. HTX is diagnostic-only and reports continuity as
+uncertifiable. A diagnostic run with a sequenced provider can have scoreable
+slots and calculated scores, but remains diagnostic evidence.
 
-## Slot lifecycle
+## Lifecycle, timing, and policies
 
 ```text
-scheduled → forecasted → awaiting_label → resolved_scoreable | resolved_unscoreable
-         ↘ skipped | cancelled | failed
+scheduled -> forecasted -> awaiting_label -> resolved_scoreable | resolved_unscoreable
+         -> skipped | cancelled | failed
 ```
 
-Legacy v7 names remain readable from older databases but are not written by v8
-writers.
+Features use `[slot_start - decision_lead - lookback, slot_start - decision_lead)`;
+labels use `[slot_start, slot_start + horizon)`. Cadence is at least the horizon.
+Primary resolution also requires a connected, certifiable provider and a trade
+watermark **at least** `slot_end + settlement_delay`. The primary defaults are
+five seconds for both lead and settlement delay. The development dataset builder
+currently uses zero lead and permits any nonempty label, unlike the primary
+default of at least 30 label trades. These are train/evaluation differences.
 
-## Policy identities
+Runs and artifacts carry capture, clock, eligibility, feature, and label policy
+identities. Primary startup checks applicable identity, artifact, and
+certification requirements. `doctor` checks additional artifact readiness;
+short primary runs do not independently enforce every `doctor` gate. A
+certification has a 24-hour freshness limit and must match the run and pass its
+required sections. Neither the label `certified` nor a passing check proves all
+possible feed or code failures absent.
 
-Runs and artifacts carry explicit policy IDs:
+## Capture ledger and coverage
 
-- `capture_policy`
-- `clock_policy`
-- `eligibility_policy`
-- `feature_policy`
-- `label_policy`
+Schema v8 persists `capture_sessions`, `capture_checkpoints`,
+`recovery_attempts`, `continuity_intervals`, `clock_samples`, and
+`provider_certifications`, as well as raw trade and book observations and
+coverage records. The runner records exclusions and detected gaps. Provider
+health and gap checks can reject data when continuity cannot be established.
 
-Primary runs reject mismatched artifacts, certifications, or policy revisions.
+For label coverage specifically, `build_label` requires at least one overlapping
+coverage row and no overlapping incomplete row. It does **not** verify that the
+union of complete rows covers the entire interval. Interpret coverage together
+with the rest of the ledger and this implementation limitation.
 
-## Capture ledger
+## Artifacts and export
 
-Schema v8 databases persist:
+Artifacts carry purpose, dataset identity, development/calibration boundaries,
+calibration status, and model/baseline parameters. The four-row artifact is a
+diagnostic fixture. The bundled historical primary artifact has a nearly zero
+calibration slope and fails the current `doctor` threshold; it is not ready for
+another study.
 
-- `capture_sessions`
-- `capture_checkpoints`
-- `recovery_attempts`
-- `continuity_intervals`
-- `clock_samples`
-- `provider_certifications`
+`export` writes an atomic JSON snapshot with run status, slots, lifecycle
+events, and capture-ledger information. Its raw-stream section contains row
+counts and exchange-time bounds, **not individual raw trades or books**. It
+cannot by itself reconstruct features and labels or independently establish
+completeness; retain the SQLite database and any relevant overlay.
 
-Primary label resolution requires trade-stream watermarks and certified continuity.
+## Compatibility and recovery
 
-## Timing (primary)
+V7 databases can be opened for supported read-only inspection/export; they
+cannot be resumed as v8. Do not combine incompatible schemas or policy
+revisions in a single analysis. Resume is available only for interrupted v8
+diagnostic runs, not primary runs.
 
-- Exchange-time slot targets
-- Fixed decision lead before the target window
-- Feature window ending at `slot_start - decision_lead`
-- Fixed settlement delay after the label window
-- Resolution only after watermarks exceed `slot_end + settlement_delay`
-
-## Artifacts
-
-Artifacts record provenance:
-
-- `purpose`: `diagnostic_fixture` or `primary`
-- `dataset_hash`
-- development and calibration boundaries
-- `calibration_status`: `uncalibrated` unless explicitly fitted
-
-The bundled four-row artifact is `diagnostic_fixture` only.
-
-## Export
-
-`exchange-q export` writes an atomic JSON snapshot of the authoritative SQLite
-state. The snapshot is self-auditable: alongside run status, forecast slots,
-and lifecycle events it includes the full capture ledger for the run's
-(provider, symbol) stream — coverage rows, capture sessions and checkpoints,
-continuity intervals, recovery attempts, clock samples, and provider
-certifications — plus raw stream summaries (row counts and exchange-time
-bounds for trades and books). Capture continuity for any exported slot can
-therefore be verified from the JSON document alone, without database access.
-
-## Compatibility
-
-- Schema v7 databases open read-only for inspect/export and cannot be resumed
-- Mixed-schema analysis is prohibited
-- Schema v8 evidence cannot be combined with v7 or incompatible policy revisions
-- Resume is diagnostic-only: an interrupted schema v8 diagnostic run may resume
-  in place with `--resume`; primary runs are single-session and `--resume` is
-  rejected
-
-## Commands
-
-```bash
-./scripts/exchange-q doctor --profile diagnostic
-./scripts/exchange-q doctor --profile diagnostic --provider kucoin-sequenced --connectivity-test
-./scripts/exchange-q run --profile diagnostic --view outcome
-./scripts/exchange-q provider-certify --provider kucoin-sequenced --symbol btcusdt --output certifications/kucoin-btcusdt.json
-./scripts/exchange-q dataset build --capture-database runs/capture.sqlite3 --provider kucoin-sequenced --output datasets/development.json
-./scripts/exchange-q fit datasets/development.json --purpose primary --output artifacts/v8/btcusdt-born.json
-./scripts/exchange-q run --profile primary --study studies/btcusdt-primary.example.json
-./scripts/exchange-q status --database runs/RUN.sqlite3 --run-id RUN --json
-./scripts/exchange-q analyze --database runs/RUN.sqlite3 --run-id RUN
-```
-
-Primary provider default is `kucoin-sequenced`. `binance-sequenced` remains
-available where Binance endpoints are reachable.
+Continuity repair writes recovered trades to an overlay but also writes
+`recovery_attempts` to the original database. The command's claim that the base
+database is never mutated is incorrect. See the [runbook](RUNBOOK.md) before
+using repair or constructing a new study.

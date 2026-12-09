@@ -1,90 +1,80 @@
 # Exchange-Q
 
-Exchange-Q is fail-closed research infrastructure for forecasting future
-aggressor-side trade flow. It does not place orders, manage positions, or establish
-trading profitability.
+Exchange-Q is research infrastructure for forecasting the fraction of future
+trades initiated by buyers on a public market-data feed. The current tracked
+implementation writes schema v8 and identifies itself as revision `v8r1`.
 
-## Current Contract
+The forecast is a probability for an individual trade's aggressor side; the
+observed window outcome is **buy trades / all trades**, not traded volume or
+price direction. The normalized Born-style model uses classical complex-number
+arithmetic and a frozen fitted artifact. It is not quantum hardware, a quantum
+advantage demonstration, an autonomous trading agent, an order executor, or
+evidence of profitable trading.
 
-The canonical implementation is **schema v8 / revision v8r1**:
+## How it works
 
-- raw trades and book observations are persisted before feature construction;
-- features use the causal half-open window `[t-lookback, t)`;
-- labels use the non-overlapping half-open window `[t, t+horizon)`;
-- model artifacts are fitted on development data and frozen before evaluation;
-- SQLite is authoritative and JSON is an explicit snapshot export;
-- proper probabilistic loss is primary;
-- labels are eligible only when the provider can prove capture continuity.
+Adapters consume public trade and book events, the runner persists observations
+and schedules forecasts, and a per-run SQLite database records capture health,
+forecasts, labels, and lifecycle events. A primary slot starting at `t` uses
+features from `[t - decision_lead - lookback, t - decision_lead)` and a label
+from `[t, t + horizon)`. The default primary lead and settlement delay are each
+five seconds. The dataset builder currently uses zero lead, so development and
+primary-run feature timing differ; assess this mismatch before making a claim.
 
-The bundled HTX WebSocket adapter is intentionally **diagnostic-only** because its
-consumed messages do not provide enough continuity information to prove that no
-trade was missed. It cannot produce eligible primary labels.
+The default diagnostic profile uses HTX, which cannot certify trade continuity
+and produces no scoreable labels. KuCoin and Binance have sequenced adapters;
+scoreability depends on a matching, fresh certification and actual capture
+health. A diagnostic run can use a sequenced adapter and calculate scores, but
+its evidence status remains diagnostic. No continuity mechanism proves that
+every possible upstream or implementation defect has been detected.
 
-Each SQLite database is single-run. Start a new run with a new database path.
-An interrupted diagnostic run may resume in place with `--resume`; primary runs
-are single-session and cannot be resumed.
+See [Architecture](ARCHITECTURE.md) and the
+[implementation and evidence audit](docs/IMPLEMENTATION_EVIDENCE.md) for
+the data flow, gates, and limitations.
 
-## Install
+## Install and check
+
+Python 3.10 or newer is required. Install dependencies in an environment of your
+choice and run the local checks:
 
 ```bash
 python3 -m pip install -e '.[dev]'
 make test
 make lint
+make compile
 ```
 
-Python 3.10 or newer is required.
+The runtime uses NumPy, SciPy, statsmodels, and websockets; it is not limited to
+the Python standard library.
 
-## Commands
+## Run and inspect
+
+The following command connects to a live public feed, creates a single-run
+database and, if needed, a diagnostic fixture artifact, and displays a bounded
+foreground diagnostic. It does not place orders.
 
 ```bash
 ./scripts/exchange-q run --profile diagnostic
 ```
 
-This single foreground command creates the diagnostic artifact when needed,
-generates the run ID and SQLite path, applies bounded HTX-safe defaults, and shows
-an integrated live dashboard. Redirected output automatically uses compact logs.
-Press `Ctrl-C` for complete shutdown.
+Record the **exact** database path and run ID printed by the dashboard. Use them
+with `status`, `analyze`, `report`, and `export`; do not infer a run from the
+newest database, which may be unrelated. A stopped diagnostic may be resumed
+with `--resume`; primary runs are single-session and cannot be resumed. The
+[runbook](docs/RUNBOOK.md) covers inspection, preflight, and primary gates.
 
-Advanced commands:
+`fit` accepts a list of feature/count records for a diagnostic fixture. A primary
+fit additionally requires a provenance-bearing dataset, sufficient development
+and calibration rows, and the current gap and calibration gates.
 
-```bash
-./scripts/exchange-q run --profile diagnostic --display log
-./scripts/exchange-q status --database runs/RUN_ID.sqlite3 --run-id RUN_ID
-./scripts/exchange-q stop --database runs/example.sqlite3 --run-id RUN_ID
-./scripts/exchange-q analyze --database runs/example.sqlite3 --run-id RUN_ID
-./scripts/exchange-q report --database runs/example.sqlite3 --run-id RUN_ID
-./scripts/exchange-q export \
-  --database runs/example.sqlite3 \
-  --run-id RUN_ID \
-  --output artifacts/v8/RUN_ID.json
-```
+## Evidence boundary
 
-`report` prints a researcher-readable Born vs classical verdict (or explains why
-comparative evidence is unavailable). `analyze --human` prints the same verdict
-after the JSON payload.
-The run dashboard always identifies the generated database and run ID.
+The tracked five-slot primary smoke export is a small historical observation,
+not proof of superiority. Its artifact produces almost constant probabilities,
+and the bundled primary artifact and certification are not ready for a new study.
+The tracked development dataset predates the current trade-gap veto. Read the
+[evidence status](docs/EVIDENCE_STATUS.md) before drawing conclusions or using
+bundled study templates.
 
-`fit` expects a JSON list containing `feature`, `buy_count`, and `total_count`.
-The feature object follows `exchange_q.domain.FeatureWindow`.
-
-Do not type placeholders such as `<run-id>` in `zsh` or `bash`; angle brackets
-are shell redirection syntax. Use the actual run ID printed by the dashboard, or
-derive it safely:
-
-```bash
-RUN_DATABASE="$(ls -t runs/*.sqlite3 | head -n 1)"
-RUN_ID="$(basename "$RUN_DATABASE" .sqlite3)"
-```
-
-The full primary study template is available at
-`studies/btcusdt-primary-live.json`. It still requires a real primary artifact
-and a fresh valid certification before it can run.
-
-## Evidence Boundary
-
-There is currently no schema-v8 corpus proving model superiority. All schema-v7
-and earlier runs, dated guides, audits, and result files are historical evidence
-only. See `docs/EVIDENCE_STATUS.md`.
-
-Historical candle experiments live under `research/` and are not comparable with
-the live trade-flow evaluator.
+[Documentation index](docs/README.md) · [Statistical protocol](docs/STATISTICS.md)
+· [Persian overview](README.fa.md)

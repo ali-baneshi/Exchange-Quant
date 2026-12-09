@@ -1,4 +1,36 @@
-# Evidence Status — August 1, 2026
+# Evidence Status
+
+## Verified snapshot — December 9, 2026
+
+The tracked [September 24 primary smoke export](../artifacts/v8/exports/btcusdt-primary-20260924-101557-2e7bc49c.json)
+contains five scoreable slots and 482 labeled trades, with recorded integrity
+`valid` and evidence `scoreable`. Recomputing the tracked rows gives Born NLL
+0.6838, logistic 0.7673, development prior 0.6934, and persistence 1.0263.
+These five observations do **not** establish superiority or calibration. The
+historical artifact's slope is about `1.46e-7`; its forecasts are effectively
+constant, each rounding to 0.4271. Earlier text saying they were *exactly* equal
+is rounded shorthand, not an assertion of bit-for-bit equality.
+
+The [bundled primary artifact](../artifacts/v8/btcusdt-born.json) fails the
+current `doctor` minimum slope of `1e-4`. The
+[bundled development dataset](../datasets/btcusdt-development.json) contains
+500 rows but lacks the current `stream_gap_veto` provenance declaration and is
+refused for a new primary fit. The
+[tracked KuCoin certification](../certifications/kucoin-btcusdt.json) was
+issued in September 2026 and is now older than the 24-hour freshness limit.
+These are historical inputs, not a ready-to-run primary study. A short primary
+`run` does not itself enforce every `doctor` artifact gate, so do not bypass
+preflight and infer readiness from startup alone.
+
+The dated entries below are retained as historical observations, not live
+process status. References to in-flight captures, current artifacts, old test
+counts, and operator procedures describe their respective dates. In particular,
+the older 2026-07-31 SQLite database is not tracked in a clean checkout, so its
+historical report cannot be independently reconstructed from this repository
+alone. For current implementation limits and the narrower meaning of export,
+see the [audit](IMPLEMENTATION_EVIDENCE.md) and [runbook](RUNBOOK.md).
+
+## Historical record — August 1, 2026
 
 Exchange-Q now has a schema-v8 primary comparative corpus, but **no proven Born
 superiority** on the pre-fix artifact.

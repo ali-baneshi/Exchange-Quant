@@ -1,85 +1,94 @@
-# Exchange-Q Schema v8 Architecture
+# Exchange-Q Schema-v8 Architecture
 
-## Trust Boundary
+The tracked writer reports schema `8` and implementation revision `v8r1`.
+An adapter revision such as `kucoin-spot-sequenced-v2` identifies a different
+thing and does not change the system revision.
 
-The system accepts untrusted public market events and produces auditable forecast
-records. It has no authenticated exchange or order-execution capability.
+## Data flow and trust boundary
 
 ```text
-provider adapter
-    │
-    ├── validate and normalize immutable events
-    ├── persist raw trades/books before evaluation
-    ├── checkpoint sequenced capture (primary)
-    └── expose explicit health and continuity capability
-            │
-            ▼
-fixed non-overlapping scheduler
-            │
-            ├── causal feature window ending before slot start
-            ├── frozen model artifact with provenance
-            └── awaiting label window [t, t+horizon)
-                        │
-                        ▼
-             trade watermark and continuity settled?
-                 │               │
-                yes              no
-                 │               │
-       resolved scoreable   resolved unscoreable
-                 │
-                 ▼
-proper scoring and optional HAC inference
+public trades + book updates
+  -> provider normalization and health/continuity tracking
+  -> single-run SQLite raw observations and capture ledger
+  -> fixed scheduler + historical features + frozen artifact
+  -> future trade-count label and eligibility decision
+  -> status / per-window scores / optional paired inference / JSON export
 ```
 
-## Modes
+This is a classical, public-data research evaluator. It has no authenticated
+trading, order placement, position management, or return accounting. The
+normalized Born-style model combines squared complex amplitudes in software;
+its label does not imply quantum execution or quantum advantage.
 
-| Mode | Provider | Evidence |
-|------|----------|----------|
-| Diagnostic | HTX WebSocket | pipeline validation only |
-| Primary | KuCoin sequenced | scoreable only when certified |
-
-## Components
-
-| Component | Responsibility |
+| Component | Role |
 |---|---|
-| `exchange_q/domain.py` | Events, windows, v8 lifecycle states, evidence helpers |
-| `exchange_q/capture.py` | Provider-to-store capture hook contract |
-| `exchange_q/providers/` | KuCoin primary adapter, Binance optional adapter, HTX diagnostic adapter, replay |
-| `exchange_q/store.py` | Single-run schema v8 SQLite, capture ledger, v7 read-only compatibility |
-| `exchange_q/runner.py` | Lifecycle orchestration, settlement, shutdown cleanup |
-| `exchange_q/monitor.py` | Outcome and detail operator console |
-| `exchange_q/cli.py` | Doctor, certify, dataset, run, analyze, export |
-| `exchange_q/analysis.py` | Proper scores, calibration diagnostics, HAC and block sensitivity |
+| `exchange_q/domain.py`, `capture.py` | Event, window, manifest, and capture contracts |
+| `exchange_q/providers/` | HTX, KuCoin, Binance, and replay adapters |
+| `exchange_q/store.py` | Per-run SQLite, raw observations, slots, ledger, and export |
+| `exchange_q/runner.py` | Scheduling, forecast/label lifecycle, timing, and shutdown |
+| `exchange_q/models.py`, `artifacts.py` | Classical fitted model, calibration, baselines, frozen artifacts |
+| `exchange_q/cli.py`, `monitor.py` | Fit, preflight, dataset, run, inspect, and operator display |
+| `exchange_q/analysis.py`, `report.py` | Scores, calibration diagnostics, and paired inference |
 
-## State and Recovery
+Raw events are persisted before the runner advances its evaluation. Slots
+progress through scheduled, forecasted, awaiting label, and a terminal state;
+skips, exclusions, cancellation, and failure are recorded. A SQLite database
+belongs to one run. V7 databases have read-only compatibility for inspection;
+v7 and v8 results are not a single comparable corpus.
 
-```text
-scheduled → forecasted → awaiting_label
-                              ├── resolved_scoreable
-                              └── resolved_unscoreable
-```
+## Providers and evidence
 
-Legacy v7 states are readable from old databases but are never written by v8.
-Each SQLite database is single-run; use a new database for every independent run.
+| Provider/profile | Implemented behavior | Boundary |
+|---|---|---|
+| HTX, default diagnostic | Public WebSocket observations | Adapter reports continuity as uncertifiable; no scoreable labels |
+| KuCoin, default primary provider | Sequenced adapter and capture ledger | Primary-capable only with matching fresh certification and healthy run |
+| Binance, optional | Sequenced adapter and capture ledger | Same conditional requirements; endpoint availability varies by environment |
+| Sequenced provider in diagnostic mode | Can resolve scoreable slots and calculate scores | Run evidence remains diagnostic, regardless of the printed scores |
+| Replay | Deterministic local adapter for tests | Replay is not proof of live exchange continuity |
 
-Terminal runs must not retain open slots. Stopped, failed, completed, and
-diagnostic-limit exits cancel open work with structured reasons.
+The default diagnostic profile uses `btcusdt`, 300-second lookback, 60-second
+horizon and cadence, at least 30 label trades, zero lead and settlement delay,
+target one, and at most ten terminal slots. Network connections and market
+availability are external dependencies.
 
-## Timing Contract
+Run status reports three distinct axes: lifecycle **integrity**, capture
+**quality**, and **evidence status**. A valid run need not be scoreable, and a
+scoreable slot in diagnostic mode does not make a primary study. Primary
+certification is checked against provider, symbol, adapter and policies, age,
+replay and fault checks, and a live soak. During a run, watermarks, health,
+recorded gaps, and timing remain relevant; certification alone is not a
+guarantee of complete capture.
 
-- Features use `[slot_start - decision_lead - lookback, slot_start - decision_lead)`.
-- Labels use `[slot_start, slot_start + horizon)`.
-- Slot cadence is never shorter than the horizon.
-- Primary resolution requires the trade watermark to reach
-  `slot_end + settlement_delay`.
-- Late or retroactive events create interval-specific continuity failures.
+## Timing and data limitations
 
-## Evidence semantics
+For a slot starting at `t`, the runner constructs features over
+`[t - decision_lead - lookback, t - decision_lead)` and labels over
+`[t, t + horizon)`, with cadence at least the horizon. In primary mode the
+default decision lead and settlement delay are both five seconds. Resolution
+requires a trade watermark at least as late as the label end plus settlement
+delay, together with other health and continuity conditions.
 
-Three independent axes are reported on every status export:
+The dataset builder instead ends its feature window at `t` with zero lead and
+requires only a nonempty label, whereas the default primary run requires at
+least 30 trades. Its training examples therefore differ from default primary
+evaluation; there is no automatic correction for those mismatches. Also,
+`store.build_label` checks that at least one coverage row overlaps the label
+and none of the overlapping rows is incomplete; it does not prove that the
+union of coverage rows spans the entire label interval. Other gates do not turn
+that particular check into a formal completeness proof.
 
-1. **Integrity** — lifecycle validity
-2. **Capture quality** — certified / uncertified / gapped
-3. **Evidence status** — diagnostic / unscoreable / scoreable
+The `doctor` comparison called a holdout uses the last 20% of the supplied
+dataset. When that is the fitting dataset, the same rows were used to fit the
+artifact's calibration, so this is not an independent post-calibration test.
 
-See [docs/SCHEMA_V8.md](docs/SCHEMA_V8.md) for policy IDs and capture ledger tables.
+Offline continuity repair puts recovered trades into a separate overlay, but it
+also records recovery attempts in the base database. Its help text and result
+field claiming the base is unchanged are misleading. Preserve an independent
+copy before considering repair; it supports only particular reconnect gaps and
+does not validate arbitrary missing data. The JSON export contains the capture
+ledger and raw-stream counts/time bounds, not the raw events needed to
+reconstruct all features and labels.
+
+See [schema and persistence](docs/SCHEMA_V8.md),
+[statistics](docs/STATISTICS.md), [runbook](docs/RUNBOOK.md), and the
+[audit matrix](docs/IMPLEMENTATION_EVIDENCE.md).

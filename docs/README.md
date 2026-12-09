@@ -1,15 +1,20 @@
 # Documentation
 
-## Current
+## Current references
 
-- `../ARCHITECTURE.md` — schema-v8 system architecture
-- `SCHEMA_V8.md` — authoritative persisted contract
-- `RUNBOOK.md` — operations and failure handling
-- `STATISTICS.md` — scoring, inference, and claim policy
-- `EVIDENCE_STATUS.md` — current evidence boundary
+- [Overview](../README.md) and [architecture](../ARCHITECTURE.md)
+- [Schema v8 and persistence](SCHEMA_V8.md)
+- [Operations and failure handling](RUNBOOK.md)
+- [Statistical protocol](STATISTICS.md)
+- [Evidence status and historical results](EVIDENCE_STATUS.md)
+- [Implementation and evidence audit](IMPLEMENTATION_EVIDENCE.md)
+- [Background material catalog](BACKGROUND_MATERIAL.md)
+- [Persian overview](../README.fa.md) and [Persian quick start](fa/QUICKSTART.md)
 
-## Historical
+## Historical references
 
-Schema-v3 through schema-v7 contracts, hardening records, dated guides, audits, and
-translated lessons describe superseded implementations. They are retained only for
-traceability and must not be used as current operating instructions.
+Schemas v3–v7, dated guides, past audits, old study records, and translated
+lessons are retained for traceability. Their commands, current-tense claims,
+sample targets, and result interpretations describe their own dates and do not
+override the current references above. The [English guide index](en/guide/README.md)
+and [Persian guide index](fa/darsname/README.md) identify the archived lessons.

@@ -1,6 +1,13 @@
 # Schema-v8 Runbook
 
-## Preflight
+This is an operational guide to the tracked `v8r1` implementation, not an
+instruction to start a live run. Live capture, connectivity tests,
+certification, and repair access external exchange services. Network
+availability, runtime, disk use, and data quality vary. The system never
+places orders. Read [evidence status](EVIDENCE_STATUS.md) and the
+[implementation audit](IMPLEMENTATION_EVIDENCE.md) before planning a study.
+
+## Local setup
 
 ```bash
 python3 -m pip install -e '.[dev]'
@@ -10,416 +17,176 @@ make compile
 ./scripts/exchange-q doctor --profile diagnostic
 ```
 
-## Diagnostic profile
+The diagnostic doctor checks local readiness and free disk; without
+`--connectivity-test`, it does not establish live connectivity. It requires the
+default diagnostic artifact to exist, whereas `run` can generate that fixture
+if it is missing. The runtime needs Python 3.10+ and the dependencies declared
+in `pyproject.toml`.
 
-Default diagnostic runs stop after **10 slots** (`max_terminal_slots=10`), about
-10 minutes at one slot per minute.
+## Diagnostic capture
+
+When a live public-data diagnostic is intended:
 
 ```bash
 ./scripts/exchange-q run --profile diagnostic --view outcome
-./scripts/exchange-q run --profile diagnostic --view detail
 ```
 
-### Extended diagnostic (longer HTX pipeline test)
+The default HTX profile has a 60-second horizon and cadence, a 300-second
+lookback, a target of one scoreable slot, and a cap of ten terminal slots.
+HTX cannot certify continuity, so its labels are unscoreable; the cap normally
+ends the diagnostic. A different sequenced provider can resolve scoreable slots
+in diagnostic mode, but its run evidence remains diagnostic. `Ctrl-C` requests
+shutdown; inspect the terminal status and exclusions afterward.
 
-```bash
-./scripts/exchange-q run --profile diagnostic --view outcome \
-  --max-terminal-slots 60 \
-  --refresh-s 1
-```
+The dashboard prints the actual run ID and database path. Keep both: each
+database is single-run, and choosing the newest `runs/*.sqlite3` can select an
+unrelated database or repair overlay. Resume requires the same diagnostic run
+ID, database, and artifact with `--resume`; primary runs cannot resume.
 
-Approximate duration: one slot per minute. Examples:
-
-| `--max-terminal-slots` | Approximate duration |
-|------------------------|----------------------|
-| 60 | 1 hour |
-| 180 | 3 hours |
-| 360 | 6 hours |
-
-Resume an interrupted run:
-
-```bash
-./scripts/exchange-q run --profile diagnostic --view outcome \
-  --database runs/btcusdt-diagnostic-YYYYMMDD-HHMMSS-xxxxxxxx.sqlite3 \
-  --run-id btcusdt-diagnostic-YYYYMMDD-HHMMSS-xxxxxxxx \
-  --artifact artifacts/v8/diagnostic-born.json \
-  --resume \
-  --max-terminal-slots 60
-```
-
-Diagnostic runs use HTX and the bundled four-row
-`artifacts/v8/diagnostic-born.json` fixture.The dashboard shows slot tallies (`SLOTS`, `EXCLUSIONS`) and labels captured buy-share as **diagnostic capture — not scored**.
-
-### The warm-up slot (expected, not stuck)
-
-Every fresh run schedules its first slot one cadence after the first captured
-event, so that first slot's feature window covers only the sliver of stream
-history available at scheduling time. On liquid symbols the sliver still yields
-features and the slot forecasts normally; on thin flow it can resolve
-`insufficient_feature_data` — that is the feature gate working, costing at most
-one slot. Related: while a run is awaiting its first label resolution you will
-see a single `awaiting_label` slot in `status`; that is the head slot in its
-normal label window, not a stalled run (the provider watchdog, not the slot
-tally, detects stalls).
-
-Press `Ctrl-C` to stop. Open slots are cancelled atomically before the run
-terminates.
-
-## Inspect and analyze
-
-Use the **exact** run ID and database path from the run summary (not placeholders):
-
-```bash
-./scripts/exchange-q status \
-  --database runs/btcusdt-diagnostic-20260728-143448-99be3c8a.sqlite3 \
-  --run-id btcusdt-diagnostic-20260728-143448-99be3c8a \
-  --json
-
-./scripts/exchange-q analyze \
-  --database runs/btcusdt-diagnostic-20260728-143448-99be3c8a.sqlite3 \
-  --run-id btcusdt-diagnostic-20260728-143448-99be3c8a
-
-./scripts/exchange-q export \
-  --database runs/btcusdt-diagnostic-20260728-143448-99be3c8a.sqlite3 \
-  --run-id btcusdt-diagnostic-20260728-143448-99be3c8a \
-  --output artifacts/export-diagnostic.json
-```
-
-HTX diagnostic runs typically report `analysis_available: false` with
-`reason: no scoreable labels` — that is expected.
-
-## Primary bootstrap pipeline
-
-Primary/scoreable evidence requires KuCoin sequenced capture (default primary
-provider), a primary artifact, live certification, and a study manifest. Binance
-remains available where reachable but is blocked in some regions (e.g. Iran).
-
-### Preflight connectivity
-
-Before a long capture run, verify the provider from your network:
+To check a sequenced provider's reachability before a long capture, this command
+opens network connections and is not a certification:
 
 ```bash
 ./scripts/exchange-q doctor --profile diagnostic \
   --provider kucoin-sequenced --connectivity-test
 ```
 
-Expect `connectivity.reachable: true` with at least one trade and one book event
-within the soak window.
+## Inspect, report, and preserve
 
-```mermaid
-flowchart LR
-    preflight[doctor connectivity-test] --> capture[KuCoin capture run]
-    capture --> dataset[dataset build]
-    dataset --> fit[fit primary artifact]
-    certify[provider-certify] --> study[study manifest]
-    fit --> study
-    study --> primary[primary run]
-```
-
-### Step 1 — KuCoin capture (diagnostic profile, provider override)
+Set these variables to the **actual** values printed for the intended run; the
+strings here are placeholders and must be replaced:
 
 ```bash
-./scripts/exchange-q run --profile diagnostic --view detail \
-  --provider kucoin-sequenced \
-  --max-terminal-slots 120 \
-  --target-eligible 1000 \
-  --refresh-s 1 \
-  --database runs/btcusdt-capture-dev.sqlite3 \
-  --run-id btcusdt-capture-dev
+RUN_DATABASE='runs/replace-with-actual-database.sqlite3'
+RUN_ID='replace-with-actual-run-id'
+EXPORT='artifacts/v8/exports/replace-with-new-export.json'
 ```
 
-About 120 minutes for 120 slots. Increase `--max-terminal-slots` for more history.
-Set `--target-eligible` high (e.g. 1000): diagnostic profile defaults to
-`target_eligible=1`, which stops the capture after the first scoreable slot.
-
-The dashboard shows **GOALS** (run targets), **PROGRESS**, and **BLOCKER** when
-no market events arrive (provider blocked or unreachable).
-
-### Step 2 — Development dataset
+Choose an export path that does not already exist: export replaces its output.
+Then inspect:
 
 ```bash
-./scripts/exchange-q dataset build \
-  --capture-database runs/btcusdt-capture-dev.sqlite3 \
-  --provider kucoin-sequenced \
-  --symbol btcusdt \
-  --output datasets/btcusdt-development.json
+./scripts/exchange-q status --database "$RUN_DATABASE" --run-id "$RUN_ID" --json
+./scripts/exchange-q analyze --database "$RUN_DATABASE" --run-id "$RUN_ID"
+./scripts/exchange-q report --database "$RUN_DATABASE" --run-id "$RUN_ID"
+./scripts/exchange-q export --database "$RUN_DATABASE" --run-id "$RUN_ID" --output "$EXPORT"
 ```
 
-### Step 3 — Fit primary artifact
-
-```bash
-./scripts/exchange-q fit datasets/btcusdt-development.json \
-  --purpose primary \
-  --output artifacts/v8/btcusdt-born.json
-```
-
-### Step 4 — Provider certification (live soak)
-
-```bash
-./scripts/exchange-q provider-certify \
-  --provider kucoin-sequenced \
-  --symbol btcusdt \
-  --duration-s 300 \
-  --output certifications/kucoin-btcusdt.json
-```
-
-Use longer `--duration-s` (e.g. 3600) for production soak. Output must have
-`valid: true` with `replay_results`, `fault_results`, and `live_soak` all passing.
-
-### Step 5 — Study manifest and doctor
-
-First live primary test uses [`studies/btcusdt-primary.json`](../studies/btcusdt-primary.json)
-with `target_eligible: 5` (~5–15 minutes when most slots are scoreable).
-
-After the n=5 smoke report, freeze a powered target with
-[`studies/btcusdt-primary-powered.json`](../studies/btcusdt-primary-powered.json)
-(`target_eligible: 11` from `exchange-q power` on the smoke paired-loss
-moments; comparator remains `regularized_logistic_v1`):
-
-```bash
-./scripts/exchange-q doctor --profile primary --study studies/btcusdt-primary-powered.json
-```
-
-### Step 6 — Primary run
-
-```bash
-./scripts/exchange-q run --profile primary --view outcome \
-  --study studies/btcusdt-primary-powered.json \
-  --refresh-s 1
-```
-
-Primary runs continue until `target_eligible` scoreable slots are collected (no
-diagnostic slot cap).
-
-## Operator: foreground only
-
-Primary soaks are foreground-only. One terminal runs the soak **and** shows the
-live dashboard/log. There is no separate systemd unit and no need to hunt for a
-`RUN_ID` just to monitor progress.
-
-- Do **not** install or start systemd user units for soaks.
-- Do **not** run two KuCoin primary soaks on the same symbol concurrently.
-- Run `report` / `analyze` only after the run ends (the FINAL line prints the
-  exact commands).
-- `--hours N` sets `target_eligible = int(N * 60)` for 60s-cadence studies;
-  an explicit `--target-eligible` always wins if both are passed.
-- `--hours 6` is a **scoreable-slot budget** (360), not a wall-clock timer.
-  Slots with fewer than `minimum_label_trades` (30) resolve as
-  `insufficient_label_trades` and do **not** count toward the budget, so wall
-  time can exceed six hours when trade flow is quiet.
-- Expect roughly **8–10 hours wall-clock** for a 360-scoreable soak when the
-  recent scoreable fraction is ~0.6–0.7 (see `doctor` →
-  `expected_wall_clock_hours`).
-- Red dashboard `PROVIDER GAPS DETECTED` / `QUEUE DROP TRADES` means
-  **unresolved** continuity defects. A recovered depth resync at connect
-  (`sequence_gaps` with `unresolved_gaps=0`) is not a red WARN.
-- Preflight a long soak with:
-
-```bash
-./scripts/exchange-q doctor --profile primary \
-  --study studies/btcusdt-primary-6h.json \
-  --connectivity-test
-```
-
-Six-hour primary soak (foreground, live monitor in this terminal):
-
-```bash
-./scripts/exchange-q run --profile primary --view outcome \
-  --study studies/btcusdt-primary-6h.json \
-  --refresh-s 1
-```
-
-Equivalent using the powered study plus an hours override:
-
-```bash
-./scripts/exchange-q run --profile primary --view outcome \
-  --study studies/btcusdt-primary-powered.json \
-  --hours 6 \
-  --refresh-s 1
-```
-
-Short smoke (few scoreable slots):
-
-```bash
-./scripts/exchange-q run --profile primary --view outcome \
-  --study studies/btcusdt-primary-powered.json \
-  --target-eligible 2 \
-  --refresh-s 1
-```
-
-Press `Ctrl-C` to stop. Open slots are cancelled atomically before the run
-terminates.
-
-### Step 7 — Analyze
-
-```bash
-./scripts/exchange-q analyze \
-  --database "$RUN_DATABASE" \
-  --run-id "$RUN_ID"
-```
-
-## Iran / blocked exchanges
-
-- **HTX** (`htx-ws`) works for extended diagnostic pipeline tests but cannot
-  certify continuity for scoreable primary evidence.
-- **Binance** (`binance-sequenced`) is blocked from some networks; use
-  `kucoin-sequenced` instead.
-- If capture shows `BLOCKER | NO MARKET EVENTS`, run the connectivity preflight
-  above before retrying.
-
-### WebSocket resilience and failed captures
-
-`kucoin-sequenced` reconnects automatically when KuCoin closes the websocket.
-Diagnostic capture runs may still end with `unscoreable` slots and exclusions
-such as `provider_coverage_not_certifiable` — that is expected for capture-dev.
-
-If a run ends with `status: failed` or `integrity: quarantined`, delete the
-database and start a fresh capture. Do not `--resume` a quarantined run.
-Before discarding, consider offline continuity repair (below).
-
-### Offline continuity repair (2026-09-25)
-
-A failed/disqualified capture with unresolved `websocket_reconnect` gaps
-can sometimes be repaired **offline** — the base database is never mutated;
-recovered trades go to a read-only overlay and repaired corpora stay
-distinguishable in every dataset manifest.
-
-```bash
-# Inspect open reconnect gaps and overlay state:
-./scripts/exchange-q continuity status --database runs/X.sqlite3 --run-id X
-
-# Attempt repair of the oldest uncovered episode (fail-closed):
-./scripts/exchange-q continuity repair --database runs/X.sqlite3 --run-id X
-```
-
-Decision procedure:
-
-1. **Gap is stale** (KuCoin histories no longer reach past gap start):
-   repair exits 2, `status=failed`, gap stays unresolved — delete/keep DB
-   as audit evidence and relaunch a fresh capture.
-2. **Gap is recent enough**: repair succeeds (`status=repaired`), gap rows
-   stay open as provenance, recovered trades live in the overlay.
-3. **Using a repaired corpus**: bootstrap refuses it by default; the
-   explicit `ALLOW_REPAIRED_CAPTURE=1 bootstrap-pipeline.sh …` opt-in is
-   required, and the dataset manifest carries `continuity_repair`
-   provenance. For a FIRST calibrated refit, prefer a clean capture over a
-   repaired one (see NEXT_CYCLE.md conditional plan).
-
-Soundness rule: repair inserts trades only if the histories response's
-oldest trade predates the gap start — partial fetches fail closed with no
-insert. Multi-episode runs repair one episode per invocation. Reuse this
-procedure when the supervised capture exits 3 (gap disqualification):
-
-```bash
-rm -f runs/btcusdt-capture-dev.sqlite3
-
-./scripts/exchange-q run --profile diagnostic --view detail \
-  --provider kucoin-sequenced --max-terminal-slots 120 \
-  --target-eligible 1000 --refresh-s 1 \
-  --database runs/btcusdt-capture-dev.sqlite3 --run-id btcusdt-capture-dev
-```
-
-If you change `--max-terminal-slots` or other manifest fields for an existing
-run ID, use a new database path or remove the old file first.
-
-## Primary profile (fail-closed)
-
-Primary runs require:
-
-- a frozen study manifest
-- a non-synthetic `purpose: primary` artifact
-- a valid provider certification with replay, fault, and live soak sections
-
-See the bootstrap pipeline above. Example study template:
-[`studies/btcusdt-primary.example.json`](../studies/btcusdt-primary.example.json)
-(full study target 720 slots).
-
-## Resume
-
-Resume is diagnostic-only. Primary runs are single-session: `--resume` with
-`--profile primary` is rejected.
-
-```bash
-./scripts/exchange-q run \
-  --profile diagnostic \
-  --database "$RUN_DATABASE" \
-  --run-id "$RUN_ID" \
-  --artifact artifacts/v8/diagnostic-born.json \
-  --resume
-```
-
-Schema v7 databases are read-only under v8 and cannot be resumed. New schema-v8
-databases are single-run; use a new database for every independent run.
-
-## Reading results for researchers
-
-After any finished run, print the researcher verdict:
-
-```bash
-./scripts/exchange-q report \
-  --database "$RUN_DATABASE" \
-  --run-id "$RUN_ID"
-```
-
-Or keep the machine-readable JSON and append the same verdict:
-
-```bash
-./scripts/exchange-q analyze \
-  --database "$RUN_DATABASE" \
-  --run-id "$RUN_ID" \
-  --human
-```
-
-Interpretation:
-
-- `VERDICT: NO COMPARATIVE EVIDENCE` — zero scoreable labels (typical for HTX
-  diagnostic). Born vs classical scores are intentionally not computed.
-- `VERDICT: COMPARATIVE EVIDENCE AVAILABLE (n=N)` — primary corpus with N
-  scoreable slots. The report prints Born NLL/Brier against frozen baselines
-  and paired HAC / block-bootstrap inference versus the primary comparator.
-
-### Reading ΔNLL and paired inference
-
-Sign convention in `exchange-q report` / `exchange-q analyze`:
-
-- **ΔNLL** = Born NLL − baseline NLL. Negative means Born is better on NLL.
-- **mean_Δ** (HAC / bootstrap) = mean(Born loss − comparator loss). Negative
-  means Born is better than the frozen primary comparator.
-- One-sided HAC / block-bootstrap tests the preregistered direction “model
-  better than comparator” (lower loss).
-
-The primary comparator is frozen in the study (default
-`regularized_logistic_v1`). Secondary baselines (`development_prior_v1`,
-`flow_persistence_v1`) are reported for context only. Do **not** re-designate
-the weakest observed baseline as the primary comparator after collection
-([STATISTICS.md](STATISTICS.md)).
-
-### Worked example — smoke primary `n=5`
-
-Run `btcusdt-primary-20260731-045724-ce2611b9` unlocked comparative evidence:
-
-| Comparator | Role | ΔNLL vs Born | Reading |
-|---|---|---|---|
-| `regularized_logistic_v1` | primary | negative | Born beat frozen logistic on this sample |
-| `development_prior_v1` | secondary | positive | Prior slightly better than Born |
-| `flow_persistence_v1` | secondary | positive | Persistence much better than Born |
-
-That record proves the pipeline can score Born vs classical under certified
-KuCoin continuity. It does **not** authorize a scientific claim that Born is
-best overall: `n=5` is a smoke target, calibration was `uncalibrated`, and
-persistence/prior beat Born on raw NLL. Forecast accuracy is not trading PnL.
-
-Platt calibration on `fit --purpose primary` requires an independent calibration
-split of **at least 10 rows** (`calibration_parameters` floor). With a 14-row
-development set (11 fit / 3 calib) the artifact stays
-`calibration_status: uncalibrated`; grow the capture until the dataset yields
-≥50 rows before expecting `fitted`.
-
-HTX diagnostic runs (including one-hour `--max-terminal-slots 60` soaks) prove
-pipeline operability only. Comparative model evidence requires the primary
-bootstrap pipeline above.
-
-## References
-
-- [docs/SCHEMA_V8.md](SCHEMA_V8.md)
-- [ARCHITECTURE.md](../ARCHITECTURE.md)
+Check integrity, capture quality, evidence status, eligible and excluded counts,
+and exclusion reasons together. A report can print scores for a diagnostic
+sequenced run; that does not make the run primary evidence. The export contains
+the ledger and raw-stream summaries, not raw trades or books. Preserve the
+original SQLite database and, if applicable, its overlay for reconstruction.
+
+## Preparing a new primary study
+
+The tracked primary artifact is degenerate, the tracked development dataset
+predates the trade-gap veto, and the tracked certification is stale. The bundled
+studies are templates or historical configurations, not ready-to-use studies.
+Do not overwrite them or reuse a database from another run.
+
+Before collection, specify and record the provider, symbol, windows, comparator,
+sample-size assumptions, stopping rule, and planned statistical analysis. Use
+[`power`](STATISTICS.md) only with defensible assumptions. A passing preflight
+is an operational gate, not evidence of valid preregistration or a result.
+
+1. **Capture suitable development data.** Use a sequenced provider and a new
+   database. A diagnostic provider override can collect observations, but the
+   resulting run remains diagnostic. At the default target of one it may stop
+   after its first scoreable slot; set explicit target and terminal limits when
+   a longer capture is deliberately planned. Inspect gaps, integrity, and capture
+   history; a long run alone does not make a suitable dataset.
+2. **Build and fit to new paths.** Set `CAPTURE_DATABASE`, `DATASET`, and
+   `ARTIFACT` to the actual input and new, unused output paths. For example:
+
+   ```bash
+   ./scripts/exchange-q dataset build --capture-database "$CAPTURE_DATABASE" \
+     --provider kucoin-sequenced --symbol btcusdt --output "$DATASET"
+   ./scripts/exchange-q fit "$DATASET" --purpose primary --output "$ARTIFACT"
+   ```
+
+   Primary fitting requires provenance from a sequenced capture, a declared
+   trade-gap veto with no disallowed trade gaps, at least 500 rows, an 80/20
+   split in input order, at least 50 calibration rows, and fitted calibration
+   slope at least `1e-4`. The builder's zero lead and nonempty-label requirement
+   differ from the primary defaults of five seconds and 30 trades; address this
+   limitation in the study design and interpretation. Passing these gates does
+   not establish generalization.
+3. **Certify the intended adapter.** Set `CERTIFICATION` to a new, unused path.
+   This example performs a live soak and writes a certification document:
+
+   ```bash
+   ./scripts/exchange-q provider-certify --provider kucoin-sequenced \
+     --symbol btcusdt --duration-s 60 --output "$CERTIFICATION"
+   ```
+
+   A valid document must match provider, symbol and adapter revision, pass the
+   replay, fault, and live-soak sections, and be fresh. The run checks a
+   24-hour maximum age; connectivity and health can still change afterward.
+4. **Create and review a new study file.** Copy
+   [`btcusdt-primary.example.json`](../studies/btcusdt-primary.example.json)
+   to a new, unused path and edit its `artifact`, `provider_certification`,
+   `provider`, `symbol`, `target_eligible`, and policies to match the actual
+   study. Set `development_dataset` when using the dataset for the `doctor`
+   holdout gate; it is required by `run` for targets of at least 360. Choose a
+   target from the study protocol, not simply from the template.
+5. **Preflight.** Set `STUDY` to that file, then run:
+
+   ```bash
+   ./scripts/exchange-q doctor --profile primary --study "$STUDY" \
+     --holdout-dataset "$DATASET"
+   ```
+
+   Review all checks and resolve failures. `doctor` checks the artifact's
+   development/calibration counts and slope; short primary `run` commands do
+   not enforce all those checks themselves. The gate called a holdout evaluates
+   the last 20% of its dataset; when that is the fitting dataset, those same
+   rows fitted calibration, so it is not an independent post-calibration test.
+6. **Run only when the study is ready.** Set `PRIMARY_DATABASE` to a new,
+   unused path and run in the foreground:
+
+   ```bash
+   ./scripts/exchange-q run --profile primary --study "$STUDY" \
+     --database "$PRIMARY_DATABASE" --view outcome
+   ```
+
+   Record the generated run ID, monitor health and exclusions, and preserve
+   failed and stopped runs as evidence. A primary run is single-session.
+   Foreground operation is the documented operator policy; the presence of a
+   `systemd_forbidden` field in doctor output is not itself enforcement by the
+   operating system.
+
+KuCoin is the default sequenced provider. Binance is another implemented
+option, conditional on endpoint reachability and a matching study and
+certification. Neither adapter promises availability from every network.
+
+## Gaps and continuity repair
+
+Treat a failed, gapped, stalled, or incomplete capture as evidence of its actual
+state, not as a successful run. Do not delete or overwrite its database to
+reuse a name. Investigate status and the capture ledger before deciding what
+data is usable.
+
+`continuity repair` supports particular KuCoin reconnect gaps by querying recent
+exchange history and writing recovered trades to a separate overlay. Despite
+the command's help text and returned `base_database_modified: false` field, it
+also writes recovery-attempt records to the base database. Make and retain an
+independent SQLite-consistent backup before any repair. A history response that
+does not reach the gap start is refused; the mechanism is not a general proof
+that all missing events were recovered. Do not repair while a writer lease is
+held. Preserve both database and overlay, and document the repair in any study.
+
+The bootstrap script additionally refuses an overlay by default; its explicit
+`ALLOW_REPAIRED_CAPTURE=1` opt-in does not bypass the primary fit's separate
+trade-gap veto. Repaired rows must still satisfy the applicable gates.
+
+## Bootstrap script
+
+[`bootstrap-pipeline.sh`](../scripts/bootstrap-pipeline.sh) can build a dataset,
+fit, generate a study, run doctor, and start a live smoke. Its default `all`
+stage reaches the live run. It uses the fixed path
+`certifications/kucoin-btcusdt.json`, writes tag-derived outputs that can be
+overwritten if a tag is reused, and suggests selecting the newest database in
+its final output. Review the script and existing paths before using it; select
+the actual run ID and database from the run itself. A small smoke is an
+operational check, not a powered or independent superiority demonstration.
