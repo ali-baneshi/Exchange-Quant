@@ -1,0 +1,236 @@
+{
+  "calibration_end_ms": 1790397720000,
+  "calibration_start_ms": 1790397300000,
+  "continuity_repair": {
+    "overlay_path": null,
+    "overlay_used": false
+  },
+  "dataset_hash": "71877588b653da58f91fafc133ce81f34d4818e40f47ab3b99545a0aae2c38cc",
+  "development_end_ms": 1790397540000,
+  "development_start_ms": 1790396760000,
+  "rows": [
+    {
+      "buy_count": 268,
+      "feature": {
+        "buy_count": 88,
+        "buy_ratio": 0.08125577100646353,
+        "closing_book_depth_imbalance": 0.6142408819873224,
+        "end_ms": 1790397060000,
+        "historical_aggressor_buy_share": 0.08125577100646353,
+        "sell_count": 995,
+        "signed_imbalance": 0.6142408819873224,
+        "spread": 1.1921174807934972e-06,
+        "start_ms": 1790396760000,
+        "trade_count": 1083,
+        "volatility": 1.2168474438851991e-05
+      },
+      "total_count": 283
+    },
+    {
+      "buy_count": 100,
+      "feature": {
+        "buy_count": 340,
+        "buy_ratio": 0.35864978902953587,
+        "closing_book_depth_imbalance": 0.17209248774601446,
+        "end_ms": 1790397120000,
+        "historical_aggressor_buy_share": 0.35864978902953587,
+        "sell_count": 608,
+        "signed_imbalance": 0.17209248774601446,
+        "spread": 1.1917324751270536e-06,
+        "start_ms": 1790396820000,
+        "trade_count": 948,
+        "volatility": 1.3596482052484543e-05
+      },
+      "total_count": 114
+    },
+    {
+      "buy_count": 7,
+      "feature": {
+        "buy_count": 433,
+        "buy_ratio": 0.41998060135790494,
+        "closing_book_depth_imbalance": -0.17308623826696004,
+        "end_ms": 1790397180000,
+        "historical_aggressor_buy_share": 0.41998060135790494,
+        "sell_count": 598,
+        "signed_imbalance": -0.17308623826696004,
+        "spread": 1.1915762707118298e-06,
+        "start_ms": 1790396880000,
+        "trade_count": 1031,
+        "volatility": 1.3417570639518789e-05
+      },
+      "total_count": 16
+    },
+    {
+      "buy_count": 4,
+      "feature": {
+        "buy_count": 431,
+        "buy_ratio": 0.4494264859228363,
+        "closing_book_depth_imbalance": -0.041326995088938404,
+        "end_ms": 1790397240000,
+        "historical_aggressor_buy_share": 0.4494264859228363,
+        "sell_count": 528,
+        "signed_imbalance": -0.041326995088938404,
+        "spread": 1.1915762707118298e-06,
+        "start_ms": 1790396940000,
+        "trade_count": 959,
+        "volatility": 1.3910212205915258e-05
+      },
+      "total_count": 261
+    },
+    {
+      "buy_count": 237,
+      "feature": {
+        "buy_count": 427,
+        "buy_ratio": 0.35524126455906824,
+        "closing_book_depth_imbalance": 0.004017127888253934,
+        "end_ms": 1790397300000,
+        "historical_aggressor_buy_share": 0.35524126455906824,
+        "sell_count": 775,
+        "signed_imbalance": 0.004017127888253934,
+        "spread": 1.1920606377405205e-06,
+        "start_ms": 1790397000000,
+        "trade_count": 1202,
+        "volatility": 1.2782456972775898e-05
+      },
+      "total_count": 245
+    },
+    {
+      "buy_count": 75,
+      "feature": {
+        "buy_count": 616,
+        "buy_ratio": 0.6702937976060935,
+        "closing_book_depth_imbalance": 0.39736391587113434,
+        "end_ms": 1790397360000,
+        "historical_aggressor_buy_share": 0.6702937976060935,
+        "sell_count": 303,
+        "signed_imbalance": 0.39736391587113434,
+        "spread": 1.1916557878423702e-06,
+        "start_ms": 1790397060000,
+        "trade_count": 919,
+        "volatility": 7.700838599403637e-06
+      },
+      "total_count": 85
+    },
+    {
+      "buy_count": 20,
+      "feature": {
+        "buy_count": 423,
+        "buy_ratio": 0.5866851595006934,
+        "closing_book_depth_imbalance": 0.5190729209825083,
+        "end_ms": 1790397420000,
+        "historical_aggressor_buy_share": 0.5866851595006934,
+        "sell_count": 298,
+        "signed_imbalance": 0.5190729209825083,
+        "spread": 1.1915350963683797e-06,
+        "start_ms": 1790397120000,
+        "trade_count": 721,
+        "volatility": 7.565418836772867e-06
+      },
+      "total_count": 91
+    },
+    {
+      "buy_count": 41,
+      "feature": {
+        "buy_count": 343,
+        "buy_ratio": 0.49140401146131807,
+        "closing_book_depth_imbalance": -0.24616047626586823,
+        "end_ms": 1790397480000,
+        "historical_aggressor_buy_share": 0.49140401146131807,
+        "sell_count": 355,
+        "signed_imbalance": -0.24616047626586823,
+        "spread": 1.1917324751270536e-06,
+        "start_ms": 1790397180000,
+        "trade_count": 698,
+        "volatility": 7.303495077792111e-06
+      },
+      "total_count": 45
+    },
+    {
+      "buy_count": 60,
+      "feature": {
+        "buy_count": 377,
+        "buy_ratio": 0.5185694635488308,
+        "closing_book_depth_imbalance": 0.9944541749369454,
+        "end_ms": 1790397540000,
+        "historical_aggressor_buy_share": 0.5185694635488308,
+        "sell_count": 350,
+        "signed_imbalance": 0.9944541749369454,
+        "spread": 1.191598988809098e-06,
+        "start_ms": 1790397240000,
+        "trade_count": 727,
+        "volatility": 8.08646510941596e-06
+      },
+      "total_count": 64
+    },
+    {
+      "buy_count": 13,
+      "feature": {
+        "buy_count": 433,
+        "buy_ratio": 0.8169811320754717,
+        "closing_book_depth_imbalance": 0.9989877215629793,
+        "end_ms": 1790397600000,
+        "historical_aggressor_buy_share": 0.8169811320754717,
+        "sell_count": 97,
+        "signed_imbalance": 0.9989877215629793,
+        "spread": 1.1915649119880367e-06,
+        "start_ms": 1790397300000,
+        "trade_count": 530,
+        "volatility": 8.206501336280508e-06
+      },
+      "total_count": 17
+    },
+    {
+      "buy_count": 42,
+      "feature": {
+        "buy_count": 209,
+        "buy_ratio": 0.6920529801324503,
+        "closing_book_depth_imbalance": 0.8186908644871076,
+        "end_ms": 1790397660000,
+        "historical_aggressor_buy_share": 0.6920529801324503,
+        "sell_count": 93,
+        "signed_imbalance": 0.8186908644871076,
+        "spread": 1.1915507138878214e-06,
+        "start_ms": 1790397360000,
+        "trade_count": 302,
+        "volatility": 7.888737428749893e-06
+      },
+      "total_count": 43
+    },
+    {
+      "buy_count": 127,
+      "feature": {
+        "buy_count": 176,
+        "buy_ratio": 0.676923076923077,
+        "closing_book_depth_imbalance": 0.3517399242755618,
+        "end_ms": 1790397720000,
+        "historical_aggressor_buy_share": 0.676923076923077,
+        "sell_count": 84,
+        "signed_imbalance": 0.3517399242755618,
+        "spread": 1.1913817824620261e-06,
+        "start_ms": 1790397420000,
+        "trade_count": 260,
+        "volatility": 9.085053327222326e-06
+      },
+      "total_count": 127
+    }
+  ],
+  "source": {
+    "capture_database": "runs/btcusdt-diagnostic-20260926-075521-c36f5c42.sqlite3",
+    "integrity_validated": true,
+    "provider": "kucoin-sequenced",
+    "runs": [
+      {
+        "integrity_fully_valid": true,
+        "mode": "diagnostic",
+        "provider": "kucoin-sequenced",
+        "run_id": "btcusdt-diagnostic-20260926-075521-c36f5c42"
+      }
+    ],
+    "symbol": "btcusdt"
+  },
+  "stream_gap_veto": {
+    "books": {
+      "queue_drop_book": 1659
+    }
+  }
+}

@@ -1,0 +1,2542 @@
+{
+  "capture_ledger": {
+    "capture_checkpoints": [],
+    "capture_sessions": [],
+    "clock_samples": [],
+    "continuity_intervals": [],
+    "coverage": [
+      {
+        "complete": 0,
+        "end_ms": 1790392020000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790391960000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392080000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392020000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392140000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392080000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392200000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392140000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392260000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392200000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392320000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392260000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392380000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392320000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392440000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392380000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392500000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392440000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392560000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392500000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392620000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392560000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392680000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392620000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392740000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392680000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392800000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392740000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392860000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392800000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392920000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392860000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790392980000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392920000,
+        "symbol": "btcusdt"
+      },
+      {
+        "complete": 0,
+        "end_ms": 1790393040000,
+        "provider": "htx-ws",
+        "reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "start_ms": 1790392980000,
+        "symbol": "btcusdt"
+      }
+    ],
+    "provider_certifications": [],
+    "recovery_attempts": []
+  },
+  "created_at_ms": 1790391947873,
+  "evidence": {
+    "capture_quality": "uncertified",
+    "evidence_status": "diagnostic",
+    "integrity_state": "valid"
+  },
+  "forecast_counts": {
+    "cancelled": 1,
+    "resolved_unscoreable": 18,
+    "skipped": 1
+  },
+  "forecast_slots": [
+    {
+      "artifact_hash": null,
+      "exclusion_json": "[\"insufficient_feature_data\"]",
+      "exclusions": [
+        "insufficient_feature_data"
+      ],
+      "features": null,
+      "features_json": null,
+      "forecast": null,
+      "forecast_json": null,
+      "label": null,
+      "label_json": null,
+      "model_id": null,
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790391960000,
+      "slot_start_ms": 1790391900000,
+      "status": "skipped",
+      "updated_at_ms": 1790391950836
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 0,
+        "buy_ratio": 0.0,
+        "closing_book_depth_imbalance": -0.35031387349673004,
+        "end_ms": 1790391960000,
+        "historical_aggressor_buy_share": 0.0,
+        "sell_count": 2,
+        "signed_imbalance": -0.35031387349673004,
+        "spread": 1.1909299489644834e-07,
+        "start_ms": 1790391660000,
+        "trade_count": 2,
+        "volatility": 0.0
+      },
+      "features_json": "{\"buy_count\": 0, \"buy_ratio\": 0.0, \"closing_book_depth_imbalance\": -0.35031387349673004, \"end_ms\": 1790391960000, \"historical_aggressor_buy_share\": 0.0, \"sell_count\": 2, \"signed_imbalance\": -0.35031387349673004, \"spread\": 1.1909299489644834e-07, \"start_ms\": 1790391660000, \"trade_count\": 2, \"volatility\": 0.0}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.0,
+            "regularized_logistic_v1": 0.32916392966725283
+          },
+          "buy_mass": 0.3373809009928903,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.38551875818017295,
+          "normalization": 1.0285465429279887,
+          "path_weight": 0.33167306293972415,
+          "phase": 1.4386899981372234,
+          "sell_mass": 0.6911656419350983,
+          "signed_phase": 1.7029026554525697,
+          "trend_probability": 0.38432966531967483
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.32801714546865307,
+        "raw_probability_buy": 0.32801714546865307
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.0, \"regularized_logistic_v1\": 0.32916392966725283}, \"buy_mass\": 0.3373809009928903, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.38551875818017295, \"normalization\": 1.0285465429279887, \"path_weight\": 0.33167306293972415, \"phase\": 1.4386899981372234, \"sell_mass\": 0.6911656419350983, \"signed_phase\": 1.7029026554525697, \"trend_probability\": 0.38432966531967483}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.32801714546865307, \"raw_probability_buy\": 0.32801714546865307}",
+      "label": {
+        "buy_count": 4,
+        "buy_quantity": "22.651143",
+        "buy_ratio": 1.0,
+        "coverage_complete": false,
+        "end_ms": 1790392020000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790391960000,
+        "trade_count": 4
+      },
+      "label_json": "{\"buy_count\": 4, \"buy_quantity\": \"22.651143\", \"buy_ratio\": 1.0, \"coverage_complete\": false, \"end_ms\": 1790392020000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790391960000, \"trade_count\": 4}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392020000,
+      "slot_start_ms": 1790391960000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392021839
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 4,
+        "buy_ratio": 0.6666666666666666,
+        "closing_book_depth_imbalance": -0.4544959546107979,
+        "end_ms": 1790392020000,
+        "historical_aggressor_buy_share": 0.6666666666666666,
+        "sell_count": 2,
+        "signed_imbalance": -0.4544959546107979,
+        "spread": 1.1907692756520727e-07,
+        "start_ms": 1790391720000,
+        "trade_count": 6,
+        "volatility": 7.419221675060812e-06
+      },
+      "features_json": "{\"buy_count\": 4, \"buy_ratio\": 0.6666666666666666, \"closing_book_depth_imbalance\": -0.4544959546107979, \"end_ms\": 1790392020000, \"historical_aggressor_buy_share\": 0.6666666666666666, \"sell_count\": 2, \"signed_imbalance\": -0.4544959546107979, \"spread\": 1.1907692756520727e-07, \"start_ms\": 1790391720000, \"trade_count\": 6, \"volatility\": 7.419221675060812e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.6666666666666666,
+            "regularized_logistic_v1": 0.4400399510307366
+          },
+          "buy_mass": 0.4384174228478168,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.5372204251270218,
+          "normalization": 0.9866501243740406,
+          "path_weight": 0.2872061680885072,
+          "phase": 1.3667960509758867,
+          "sell_mass": 0.5482327015262238,
+          "signed_phase": 1.7747966026139064,
+          "trend_probability": 0.53560005075996
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.44434943250624076,
+        "raw_probability_buy": 0.44434943250624076
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.6666666666666666, \"regularized_logistic_v1\": 0.4400399510307366}, \"buy_mass\": 0.4384174228478168, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.5372204251270218, \"normalization\": 0.9866501243740406, \"path_weight\": 0.2872061680885072, \"phase\": 1.3667960509758867, \"sell_mass\": 0.5482327015262238, \"signed_phase\": 1.7747966026139064, \"trend_probability\": 0.53560005075996}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.44434943250624076, \"raw_probability_buy\": 0.44434943250624076}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": null,
+        "coverage_complete": false,
+        "end_ms": 1790392080000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392020000,
+        "trade_count": 0
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": null, \"coverage_complete\": false, \"end_ms\": 1790392080000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392020000, \"trade_count\": 0}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392080000,
+      "slot_start_ms": 1790392020000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392081926
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 4,
+        "buy_ratio": 0.6666666666666666,
+        "closing_book_depth_imbalance": -0.2832073164250024,
+        "end_ms": 1790392080000,
+        "historical_aggressor_buy_share": 0.6666666666666666,
+        "sell_count": 2,
+        "signed_imbalance": -0.2832073164250024,
+        "spread": 1.1908274136806421e-07,
+        "start_ms": 1790391780000,
+        "trade_count": 6,
+        "volatility": 7.419221675060812e-06
+      },
+      "features_json": "{\"buy_count\": 4, \"buy_ratio\": 0.6666666666666666, \"closing_book_depth_imbalance\": -0.2832073164250024, \"end_ms\": 1790392080000, \"historical_aggressor_buy_share\": 0.6666666666666666, \"sell_count\": 2, \"signed_imbalance\": -0.2832073164250024, \"spread\": 1.1908274136806421e-07, \"start_ms\": 1790391780000, \"trade_count\": 6, \"volatility\": 7.419221675060812e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.6666666666666666,
+            "regularized_logistic_v1": 0.47562440951511775
+          },
+          "buy_mass": 0.49299684158337953,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.5374239303607024,
+          "normalization": 0.9939405491894421,
+          "path_weight": 0.36206454052566717,
+          "phase": 1.485315461310635,
+          "sell_mass": 0.5009437076060625,
+          "signed_phase": 1.6562771922791582,
+          "trend_probability": 0.5364143872489866
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.4960023433850427,
+        "raw_probability_buy": 0.4960023433850427
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.6666666666666666, \"regularized_logistic_v1\": 0.47562440951511775}, \"buy_mass\": 0.49299684158337953, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.5374239303607024, \"normalization\": 0.9939405491894421, \"path_weight\": 0.36206454052566717, \"phase\": 1.485315461310635, \"sell_mass\": 0.5009437076060625, \"signed_phase\": 1.6562771922791582, \"trend_probability\": 0.5364143872489866}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.4960023433850427, \"raw_probability_buy\": 0.4960023433850427}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": null,
+        "coverage_complete": false,
+        "end_ms": 1790392140000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392080000,
+        "trade_count": 0
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": null, \"coverage_complete\": false, \"end_ms\": 1790392140000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392080000, \"trade_count\": 0}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392140000,
+      "slot_start_ms": 1790392080000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392141839
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 4,
+        "buy_ratio": 0.6666666666666666,
+        "closing_book_depth_imbalance": -0.4508300787741182,
+        "end_ms": 1790392140000,
+        "historical_aggressor_buy_share": 0.6666666666666666,
+        "sell_count": 2,
+        "signed_imbalance": -0.4508300787741182,
+        "spread": 1.1908603138119374e-07,
+        "start_ms": 1790391840000,
+        "trade_count": 6,
+        "volatility": 7.419221675060812e-06
+      },
+      "features_json": "{\"buy_count\": 4, \"buy_ratio\": 0.6666666666666666, \"closing_book_depth_imbalance\": -0.4508300787741182, \"end_ms\": 1790392140000, \"historical_aggressor_buy_share\": 0.6666666666666666, \"sell_count\": 2, \"signed_imbalance\": -0.4508300787741182, \"spread\": 1.1908603138119374e-07, \"start_ms\": 1790391840000, \"trade_count\": 6, \"volatility\": 7.419221675060812e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.6666666666666666,
+            "regularized_logistic_v1": 0.4407964150477809
+          },
+          "buy_mass": 0.43946668487472074,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.5372247806243374,
+          "normalization": 0.9867881117605538,
+          "path_weight": 0.28870945400352427,
+          "phase": 1.369312922243266,
+          "sell_mass": 0.5473214268858331,
+          "signed_phase": 1.772279731346527,
+          "trend_probability": 0.5356174809858489
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.44535060732608245,
+        "raw_probability_buy": 0.44535060732608245
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.6666666666666666, \"regularized_logistic_v1\": 0.4407964150477809}, \"buy_mass\": 0.43946668487472074, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.5372247806243374, \"normalization\": 0.9867881117605538, \"path_weight\": 0.28870945400352427, \"phase\": 1.369312922243266, \"sell_mass\": 0.5473214268858331, \"signed_phase\": 1.772279731346527, \"trend_probability\": 0.5356174809858489}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.44535060732608245, \"raw_probability_buy\": 0.44535060732608245}",
+      "label": {
+        "buy_count": 2,
+        "buy_quantity": "0.001274220459907843",
+        "buy_ratio": 0.5,
+        "coverage_complete": false,
+        "end_ms": 1790392200000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 2,
+        "sell_quantity": "0.001271",
+        "start_ms": 1790392140000,
+        "trade_count": 4
+      },
+      "label_json": "{\"buy_count\": 2, \"buy_quantity\": \"0.001274220459907843\", \"buy_ratio\": 0.5, \"coverage_complete\": false, \"end_ms\": 1790392200000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 2, \"sell_quantity\": \"0.001271\", \"start_ms\": 1790392140000, \"trade_count\": 4}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392200000,
+      "slot_start_ms": 1790392140000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392201840
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 6,
+        "buy_ratio": 0.6666666666666666,
+        "closing_book_depth_imbalance": -0.2734939137038196,
+        "end_ms": 1790392200000,
+        "historical_aggressor_buy_share": 0.6666666666666666,
+        "sell_count": 3,
+        "signed_imbalance": -0.2734939137038196,
+        "spread": 1.1908571938938798e-07,
+        "start_ms": 1790391900000,
+        "trade_count": 9,
+        "volatility": 2.0106134339678135e-05
+      },
+      "features_json": "{\"buy_count\": 6, \"buy_ratio\": 0.6666666666666666, \"closing_book_depth_imbalance\": -0.2734939137038196, \"end_ms\": 1790392200000, \"historical_aggressor_buy_share\": 0.6666666666666666, \"sell_count\": 3, \"signed_imbalance\": -0.2734939137038196, \"spread\": 1.1908571938938798e-07, \"start_ms\": 1790391900000, \"trade_count\": 9, \"volatility\": 2.0106134339678135e-05}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.6666666666666666,
+            "regularized_logistic_v1": 0.4776532293707543
+          },
+          "buy_mass": 0.49638592099626316,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.5374354703229058,
+          "normalization": 0.9943998424292053,
+          "path_weight": 0.36656353800049873,
+          "phase": 1.4920788117144845,
+          "sell_mass": 0.49801392143294215,
+          "signed_phase": 1.6495138418753086,
+          "trend_probability": 0.5364605607068004
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.499181415579923,
+        "raw_probability_buy": 0.49918141557992307
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.6666666666666666, \"regularized_logistic_v1\": 0.4776532293707543}, \"buy_mass\": 0.49638592099626316, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.5374354703229058, \"normalization\": 0.9943998424292053, \"path_weight\": 0.36656353800049873, \"phase\": 1.4920788117144845, \"sell_mass\": 0.49801392143294215, \"signed_phase\": 1.6495138418753086, \"trend_probability\": 0.5364605607068004}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.499181415579923, \"raw_probability_buy\": 0.49918141557992307}",
+      "label": {
+        "buy_count": 4,
+        "buy_quantity": "0.000832514912753668",
+        "buy_ratio": 0.0018467220683287165,
+        "coverage_complete": false,
+        "end_ms": 1790392260000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 2162,
+        "sell_quantity": "3.090593",
+        "start_ms": 1790392200000,
+        "trade_count": 2166
+      },
+      "label_json": "{\"buy_count\": 4, \"buy_quantity\": \"0.000832514912753668\", \"buy_ratio\": 0.0018467220683287165, \"coverage_complete\": false, \"end_ms\": 1790392260000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 2162, \"sell_quantity\": \"3.090593\", \"start_ms\": 1790392200000, \"trade_count\": 2166}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392260000,
+      "slot_start_ms": 1790392200000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392261847
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 10,
+        "buy_ratio": 0.004599816007359705,
+        "closing_book_depth_imbalance": -0.20593025999518205,
+        "end_ms": 1790392260000,
+        "historical_aggressor_buy_share": 0.004599816007359705,
+        "sell_count": 2164,
+        "signed_imbalance": -0.20593025999518205,
+        "spread": 1.1912419179447551e-07,
+        "start_ms": 1790391960000,
+        "trade_count": 2174,
+        "volatility": 2.7896365464055684e-06
+      },
+      "features_json": "{\"buy_count\": 10, \"buy_ratio\": 0.004599816007359705, \"closing_book_depth_imbalance\": -0.20593025999518205, \"end_ms\": 1790392260000, \"historical_aggressor_buy_share\": 0.004599816007359705, \"sell_count\": 2164, \"signed_imbalance\": -0.20593025999518205, \"spread\": 1.1912419179447551e-07, \"start_ms\": 1790391960000, \"trade_count\": 2174, \"volatility\": 2.7896365464055684e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.004599816007359705,
+            "regularized_logistic_v1": 0.3572718474353561
+          },
+          "buy_mass": 0.37445618620485993,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.3866894748545104,
+          "normalization": 1.0070339256953533,
+          "path_weight": 0.398466087376821,
+          "phase": 1.5391899536716658,
+          "sell_mass": 0.6325777394904933,
+          "signed_phase": 1.6024026999181273,
+          "trend_probability": 0.3859895165089617
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.3718406864458903,
+        "raw_probability_buy": 0.37184068644589036
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.004599816007359705, \"regularized_logistic_v1\": 0.3572718474353561}, \"buy_mass\": 0.37445618620485993, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.3866894748545104, \"normalization\": 1.0070339256953533, \"path_weight\": 0.398466087376821, \"phase\": 1.5391899536716658, \"sell_mass\": 0.6325777394904933, \"signed_phase\": 1.6024026999181273, \"trend_probability\": 0.3859895165089617}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.3718406864458903, \"raw_probability_buy\": 0.37184068644589036}",
+      "label": {
+        "buy_count": 1,
+        "buy_quantity": "0.000029781400943308",
+        "buy_ratio": 0.0009578544061302681,
+        "coverage_complete": false,
+        "end_ms": 1790392320000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 1043,
+        "sell_quantity": "2.420880",
+        "start_ms": 1790392260000,
+        "trade_count": 1044
+      },
+      "label_json": "{\"buy_count\": 1, \"buy_quantity\": \"0.000029781400943308\", \"buy_ratio\": 0.0009578544061302681, \"coverage_complete\": false, \"end_ms\": 1790392320000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 1043, \"sell_quantity\": \"2.420880\", \"start_ms\": 1790392260000, \"trade_count\": 1044}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392320000,
+      "slot_start_ms": 1790392260000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392321844
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 7,
+        "buy_ratio": 0.0021779713752333543,
+        "closing_book_depth_imbalance": -0.7962507869675908,
+        "end_ms": 1790392320000,
+        "historical_aggressor_buy_share": 0.0021779713752333543,
+        "sell_count": 3207,
+        "signed_imbalance": -0.7962507869675908,
+        "spread": 1.191667787330915e-07,
+        "start_ms": 1790392020000,
+        "trade_count": 3214,
+        "volatility": 2.773541099269846e-06
+      },
+      "features_json": "{\"buy_count\": 7, \"buy_ratio\": 0.0021779713752333543, \"closing_book_depth_imbalance\": -0.7962507869675908, \"end_ms\": 1790392320000, \"historical_aggressor_buy_share\": 0.0021779713752333543, \"sell_count\": 3207, \"signed_imbalance\": -0.7962507869675908, \"spread\": 1.191667787330915e-07, \"start_ms\": 1790392020000, \"trade_count\": 3214, \"volatility\": 2.773541099269846e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.0021779713752333543,
+            "regularized_logistic_v1": 0.2528387943195117
+          },
+          "buy_mass": 0.26439286014219043,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.385490525652199,
+          "normalization": 1.072773452122724,
+          "path_weight": 0.16903223404130513,
+          "phase": 1.138465816639141,
+          "sell_mass": 0.8083805919805334,
+          "signed_phase": 2.003126836950652,
+          "trend_probability": 0.3827898343245651
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.24645731083205835,
+        "raw_probability_buy": 0.24645731083205835
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.0021779713752333543, \"regularized_logistic_v1\": 0.2528387943195117}, \"buy_mass\": 0.26439286014219043, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.385490525652199, \"normalization\": 1.072773452122724, \"path_weight\": 0.16903223404130513, \"phase\": 1.138465816639141, \"sell_mass\": 0.8083805919805334, \"signed_phase\": 2.003126836950652, \"trend_probability\": 0.3827898343245651}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.24645731083205835, \"raw_probability_buy\": 0.24645731083205835}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": 0.0,
+        "coverage_complete": false,
+        "end_ms": 1790392380000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 71,
+        "sell_quantity": "0.132751",
+        "start_ms": 1790392320000,
+        "trade_count": 71
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": 0.0, \"coverage_complete\": false, \"end_ms\": 1790392380000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 71, \"sell_quantity\": \"0.132751\", \"start_ms\": 1790392320000, \"trade_count\": 71}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392380000,
+      "slot_start_ms": 1790392320000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392381836
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 7,
+        "buy_ratio": 0.00213089802130898,
+        "closing_book_depth_imbalance": -0.7866491766290404,
+        "end_ms": 1790392380000,
+        "historical_aggressor_buy_share": 0.00213089802130898,
+        "sell_count": 3278,
+        "signed_imbalance": -0.7866491766290404,
+        "spread": 1.1917245929232653e-07,
+        "start_ms": 1790392080000,
+        "trade_count": 3285,
+        "volatility": 2.8048132033912e-06
+      },
+      "features_json": "{\"buy_count\": 7, \"buy_ratio\": 0.00213089802130898, \"closing_book_depth_imbalance\": -0.7866491766290404, \"end_ms\": 1790392380000, \"historical_aggressor_buy_share\": 0.00213089802130898, \"sell_count\": 3278, \"signed_imbalance\": -0.7866491766290404, \"spread\": 1.1917245929232653e-07, \"start_ms\": 1790392080000, \"trade_count\": 3285, \"volatility\": 2.8048132033912e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.00213089802130898,
+            "regularized_logistic_v1": 0.25435307613299313
+          },
+          "buy_mass": 0.26525479833472865,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.38549109441081236,
+          "normalization": 1.072239124162751,
+          "path_weight": 0.17174669363776163,
+          "phase": 1.1446690730584457,
+          "sell_mass": 0.8069843258280222,
+          "signed_phase": 1.9969235805313474,
+          "trend_probability": 0.3828229252571278
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.24738399519029924,
+        "raw_probability_buy": 0.24738399519029924
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.00213089802130898, \"regularized_logistic_v1\": 0.25435307613299313}, \"buy_mass\": 0.26525479833472865, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.38549109441081236, \"normalization\": 1.072239124162751, \"path_weight\": 0.17174669363776163, \"phase\": 1.1446690730584457, \"sell_mass\": 0.8069843258280222, \"signed_phase\": 1.9969235805313474, \"trend_probability\": 0.3828229252571278}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.24738399519029924, \"raw_probability_buy\": 0.24738399519029924}",
+      "label": {
+        "buy_count": 2,
+        "buy_quantity": "0.015547",
+        "buy_ratio": 0.03076923076923077,
+        "coverage_complete": false,
+        "end_ms": 1790392440000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 63,
+        "sell_quantity": "13.093580",
+        "start_ms": 1790392380000,
+        "trade_count": 65
+      },
+      "label_json": "{\"buy_count\": 2, \"buy_quantity\": \"0.015547\", \"buy_ratio\": 0.03076923076923077, \"coverage_complete\": false, \"end_ms\": 1790392440000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 63, \"sell_quantity\": \"13.093580\", \"start_ms\": 1790392380000, \"trade_count\": 65}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392440000,
+      "slot_start_ms": 1790392380000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392441851
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 9,
+        "buy_ratio": 0.0026865671641791043,
+        "closing_book_depth_imbalance": -0.45987260487279197,
+        "end_ms": 1790392440000,
+        "historical_aggressor_buy_share": 0.0026865671641791043,
+        "sell_count": 3341,
+        "signed_imbalance": -0.45987260487279197,
+        "spread": 1.1917529977503874e-07,
+        "start_ms": 1790392140000,
+        "trade_count": 3350,
+        "volatility": 2.7921457306627923e-06
+      },
+      "features_json": "{\"buy_count\": 9, \"buy_ratio\": 0.0026865671641791043, \"closing_book_depth_imbalance\": -0.45987260487279197, \"end_ms\": 1790392440000, \"historical_aggressor_buy_share\": 0.0026865671641791043, \"sell_count\": 3341, \"signed_imbalance\": -0.45987260487279197, \"spread\": 1.1917529977503874e-07, \"start_ms\": 1790392140000, \"trade_count\": 3350, \"volatility\": 2.7921457306627923e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.0026865671641791043,
+            "regularized_logistic_v1": 0.3097147698949275
+          },
+          "buy_mass": 0.3138266875984889,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.3859827438475966,
+          "normalization": 1.0427428079211436,
+          "path_weight": 0.2850098124139051,
+          "phase": 1.36310654760022,
+          "sell_mass": 0.7289161203226547,
+          "signed_phase": 1.7784861059895731,
+          "trend_probability": 0.3844213483587848
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.30096269685537047,
+        "raw_probability_buy": 0.30096269685537047
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.0026865671641791043, \"regularized_logistic_v1\": 0.3097147698949275}, \"buy_mass\": 0.3138266875984889, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.3859827438475966, \"normalization\": 1.0427428079211436, \"path_weight\": 0.2850098124139051, \"phase\": 1.36310654760022, \"sell_mass\": 0.7289161203226547, \"signed_phase\": 1.7784861059895731, \"trend_probability\": 0.3844213483587848}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.30096269685537047, \"raw_probability_buy\": 0.30096269685537047}",
+      "label": {
+        "buy_count": 4,
+        "buy_quantity": "0.359127",
+        "buy_ratio": 0.012121212121212121,
+        "coverage_complete": false,
+        "end_ms": 1790392500000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 326,
+        "sell_quantity": "0.170905198396793587",
+        "start_ms": 1790392440000,
+        "trade_count": 330
+      },
+      "label_json": "{\"buy_count\": 4, \"buy_quantity\": \"0.359127\", \"buy_ratio\": 0.012121212121212121, \"coverage_complete\": false, \"end_ms\": 1790392500000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 326, \"sell_quantity\": \"0.170905198396793587\", \"start_ms\": 1790392440000, \"trade_count\": 330}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392500000,
+      "slot_start_ms": 1790392440000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392501843
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 11,
+        "buy_ratio": 0.0029923830250272033,
+        "closing_book_depth_imbalance": -0.2074714103583256,
+        "end_ms": 1790392500000,
+        "historical_aggressor_buy_share": 0.0029923830250272033,
+        "sell_count": 3665,
+        "signed_imbalance": -0.2074714103583256,
+        "spread": 1.1917247349440327e-07,
+        "start_ms": 1790392200000,
+        "trade_count": 3676,
+        "volatility": 2.7519897241272816e-06
+      },
+      "features_json": "{\"buy_count\": 11, \"buy_ratio\": 0.0029923830250272033, \"closing_book_depth_imbalance\": -0.2074714103583256, \"end_ms\": 1790392500000, \"historical_aggressor_buy_share\": 0.0029923830250272033, \"sell_count\": 3665, \"signed_imbalance\": -0.2074714103583256, \"spread\": 1.1917247349440327e-07, \"start_ms\": 1790392200000, \"trade_count\": 3676, \"volatility\": 2.7519897241272816e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.0029923830250272033,
+            "regularized_logistic_v1": 0.35666670248289434
+          },
+          "buy_mass": 0.3737094802306782,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.38633562995754156,
+          "normalization": 1.0072937208597386,
+          "path_weight": 0.3977275197762316,
+          "phase": 1.5381143747918935,
+          "sell_mass": 0.6335842406290604,
+          "signed_phase": 1.6034782787978996,
+          "trend_probability": 0.38563067455843547
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.37100348437763725,
+        "raw_probability_buy": 0.3710034843776373
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.0029923830250272033, \"regularized_logistic_v1\": 0.35666670248289434}, \"buy_mass\": 0.3737094802306782, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.38633562995754156, \"normalization\": 1.0072937208597386, \"path_weight\": 0.3977275197762316, \"phase\": 1.5381143747918935, \"sell_mass\": 0.6335842406290604, \"signed_phase\": 1.6034782787978996, \"trend_probability\": 0.38563067455843547}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.37100348437763725, \"raw_probability_buy\": 0.3710034843776373}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": null,
+        "coverage_complete": false,
+        "end_ms": 1790392560000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392500000,
+        "trade_count": 0
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": null, \"coverage_complete\": false, \"end_ms\": 1790392560000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392500000, \"trade_count\": 0}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392560000,
+      "slot_start_ms": 1790392500000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392561837
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 7,
+        "buy_ratio": 0.004635761589403974,
+        "closing_book_depth_imbalance": -0.3062929590483022,
+        "end_ms": 1790392560000,
+        "historical_aggressor_buy_share": 0.004635761589403974,
+        "sell_count": 1503,
+        "signed_imbalance": -0.3062929590483022,
+        "spread": 1.1917575426483845e-07,
+        "start_ms": 1790392260000,
+        "trade_count": 1510,
+        "volatility": 3.6152779109056833e-06
+      },
+      "features_json": "{\"buy_count\": 7, \"buy_ratio\": 0.004635761589403974, \"closing_book_depth_imbalance\": -0.3062929590483022, \"end_ms\": 1790392560000, \"historical_aggressor_buy_share\": 0.004635761589403974, \"sell_count\": 1503, \"signed_imbalance\": -0.3062929590483022, \"spread\": 1.1917575426483845e-07, \"start_ms\": 1790392260000, \"trade_count\": 1510, \"volatility\": 3.6152779109056833e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.004635761589403974,
+            "regularized_logistic_v1": 0.3382217893061832
+          },
+          "buy_mass": 0.34885011793452664,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.38658360591949903,
+          "normalization": 1.022056282389836,
+          "path_weight": 0.3514695409516853,
+          "phase": 1.4692543559431237,
+          "sell_mass": 0.6732061644553093,
+          "signed_phase": 1.6723382976466694,
+          "trend_probability": 0.38554279049062423
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.3413218273252266,
+        "raw_probability_buy": 0.3413218273252266
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.004635761589403974, \"regularized_logistic_v1\": 0.3382217893061832}, \"buy_mass\": 0.34885011793452664, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.38658360591949903, \"normalization\": 1.022056282389836, \"path_weight\": 0.3514695409516853, \"phase\": 1.4692543559431237, \"sell_mass\": 0.6732061644553093, \"signed_phase\": 1.6723382976466694, \"trend_probability\": 0.38554279049062423}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.3413218273252266, \"raw_probability_buy\": 0.3413218273252266}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": null,
+        "coverage_complete": false,
+        "end_ms": 1790392620000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392560000,
+        "trade_count": 0
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": null, \"coverage_complete\": false, \"end_ms\": 1790392620000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392560000, \"trade_count\": 0}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392620000,
+      "slot_start_ms": 1790392560000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392621859
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 6,
+        "buy_ratio": 0.012875536480686695,
+        "closing_book_depth_imbalance": -0.20772961924611116,
+        "end_ms": 1790392620000,
+        "historical_aggressor_buy_share": 0.012875536480686695,
+        "sell_count": 460,
+        "signed_imbalance": -0.20772961924611116,
+        "spread": 1.1917588209071919e-07,
+        "start_ms": 1790392320000,
+        "trade_count": 466,
+        "volatility": 4.206387803365111e-06
+      },
+      "features_json": "{\"buy_count\": 6, \"buy_ratio\": 0.012875536480686695, \"closing_book_depth_imbalance\": -0.20772961924611116, \"end_ms\": 1790392620000, \"historical_aggressor_buy_share\": 0.012875536480686695, \"sell_count\": 460, \"signed_imbalance\": -0.20772961924611116, \"spread\": 1.1917588209071919e-07, \"start_ms\": 1790392320000, \"trade_count\": 466, \"volatility\": 4.206387803365111e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.012875536480686695,
+            "regularized_logistic_v1": 0.35851800814913165
+          },
+          "buy_mass": 0.37573803176411447,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.3885020484488137,
+          "normalization": 1.0071942667526783,
+          "path_weight": 0.39760382342261064,
+          "phase": 1.5379341720980546,
+          "sell_mass": 0.6314562349885637,
+          "signed_phase": 1.6036584814917385,
+          "trend_probability": 0.38779475917376927
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.37305418047656425,
+        "raw_probability_buy": 0.37305418047656425
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.012875536480686695, \"regularized_logistic_v1\": 0.35851800814913165}, \"buy_mass\": 0.37573803176411447, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.3885020484488137, \"normalization\": 1.0071942667526783, \"path_weight\": 0.39760382342261064, \"phase\": 1.5379341720980546, \"sell_mass\": 0.6314562349885637, \"signed_phase\": 1.6036584814917385, \"trend_probability\": 0.38779475917376927}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.37305418047656425, \"raw_probability_buy\": 0.37305418047656425}",
+      "label": {
+        "buy_count": 1,
+        "buy_quantity": "0.000014",
+        "buy_ratio": 0.3333333333333333,
+        "coverage_complete": false,
+        "end_ms": 1790392680000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 2,
+        "sell_quantity": "0.0110",
+        "start_ms": 1790392620000,
+        "trade_count": 3
+      },
+      "label_json": "{\"buy_count\": 1, \"buy_quantity\": \"0.000014\", \"buy_ratio\": 0.3333333333333333, \"coverage_complete\": false, \"end_ms\": 1790392680000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 2, \"sell_quantity\": \"0.0110\", \"start_ms\": 1790392620000, \"trade_count\": 3}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392680000,
+      "slot_start_ms": 1790392620000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392680851
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 7,
+        "buy_ratio": 0.017587939698492462,
+        "closing_book_depth_imbalance": -0.19252665071476951,
+        "end_ms": 1790392680000,
+        "historical_aggressor_buy_share": 0.017587939698492462,
+        "sell_count": 391,
+        "signed_imbalance": -0.19252665071476951,
+        "spread": 1.19180981146701e-07,
+        "start_ms": 1790392380000,
+        "trade_count": 398,
+        "volatility": 5.965928330208314e-06
+      },
+      "features_json": "{\"buy_count\": 7, \"buy_ratio\": 0.017587939698492462, \"closing_book_depth_imbalance\": -0.19252665071476951, \"end_ms\": 1790392680000, \"historical_aggressor_buy_share\": 0.017587939698492462, \"sell_count\": 391, \"signed_imbalance\": -0.19252665071476951, \"spread\": 1.19180981146701e-07, \"start_ms\": 1790392380000, \"trade_count\": 398, \"volatility\": 5.965928330208314e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.017587939698492462,
+            "regularized_logistic_v1": 0.3623619901640666
+          },
+          "buy_mass": 0.3807864989114021,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.3895539982217869,
+          "normalization": 1.0048392468580536,
+          "path_weight": 0.40490868268202856,
+          "phase": 1.5485455611510033,
+          "sell_mass": 0.6240527479466516,
+          "signed_phase": 1.5930470924387898,
+          "trend_probability": 0.38889781071067
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.3789526534737283,
+        "raw_probability_buy": 0.3789526534737283
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.017587939698492462, \"regularized_logistic_v1\": 0.3623619901640666}, \"buy_mass\": 0.3807864989114021, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.3895539982217869, \"normalization\": 1.0048392468580536, \"path_weight\": 0.40490868268202856, \"phase\": 1.5485455611510033, \"sell_mass\": 0.6240527479466516, \"signed_phase\": 1.5930470924387898, \"trend_probability\": 0.38889781071067}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.3789526534737283, \"raw_probability_buy\": 0.3789526534737283}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": 0.0,
+        "coverage_complete": false,
+        "end_ms": 1790392740000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 8,
+        "sell_quantity": "0.000126",
+        "start_ms": 1790392680000,
+        "trade_count": 8
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": 0.0, \"coverage_complete\": false, \"end_ms\": 1790392740000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 8, \"sell_quantity\": \"0.000126\", \"start_ms\": 1790392680000, \"trade_count\": 8}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392740000,
+      "slot_start_ms": 1790392680000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392740846
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 5,
+        "buy_ratio": 0.01466275659824047,
+        "closing_book_depth_imbalance": 0.48750886038147695,
+        "end_ms": 1790392740000,
+        "historical_aggressor_buy_share": 0.01466275659824047,
+        "sell_count": 336,
+        "signed_imbalance": 0.48750886038147695,
+        "spread": 1.1919092485065824e-07,
+        "start_ms": 1790392440000,
+        "trade_count": 341,
+        "volatility": 7.815716659239652e-06
+      },
+      "features_json": "{\"buy_count\": 5, \"buy_ratio\": 0.01466275659824047, \"closing_book_depth_imbalance\": 0.48750886038147695, \"end_ms\": 1790392740000, \"historical_aggressor_buy_share\": 0.01466275659824047, \"sell_count\": 336, \"signed_imbalance\": 0.48750886038147695, \"spread\": 1.1919092485065824e-07, \"start_ms\": 1790392440000, \"trade_count\": 341, \"volatility\": 7.815716659239652e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.01466275659824047,
+            "regularized_logistic_v1": 0.5004545796260801
+          },
+          "buy_mass": 0.4691487278691792,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.38968424507496735,
+          "normalization": 0.9561202677761599,
+          "path_weight": 0.7261185054104984,
+          "phase": 1.3441799612354428,
+          "sell_mass": 0.48697153990698067,
+          "signed_phase": 1.3441799612354428,
+          "trend_probability": 0.3913478032652296
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.49067961811998007,
+        "raw_probability_buy": 0.49067961811998007
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.01466275659824047, \"regularized_logistic_v1\": 0.5004545796260801}, \"buy_mass\": 0.4691487278691792, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.38968424507496735, \"normalization\": 0.9561202677761599, \"path_weight\": 0.7261185054104984, \"phase\": 1.3441799612354428, \"sell_mass\": 0.48697153990698067, \"signed_phase\": 1.3441799612354428, \"trend_probability\": 0.3913478032652296}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.49067961811998007, \"raw_probability_buy\": 0.49067961811998007}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": null,
+        "coverage_complete": false,
+        "end_ms": 1790392800000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392740000,
+        "trade_count": 0
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": null, \"coverage_complete\": false, \"end_ms\": 1790392800000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392740000, \"trade_count\": 0}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392800000,
+      "slot_start_ms": 1790392740000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392800842
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 1,
+        "buy_ratio": 0.09090909090909091,
+        "closing_book_depth_imbalance": 0.5318588048096592,
+        "end_ms": 1790392800000,
+        "historical_aggressor_buy_share": 0.09090909090909091,
+        "sell_count": 10,
+        "signed_imbalance": 0.5318588048096592,
+        "spread": 1.1919092485065824e-07,
+        "start_ms": 1790392500000,
+        "trade_count": 11,
+        "volatility": 2.5025104119284106e-05
+      },
+      "features_json": "{\"buy_count\": 1, \"buy_ratio\": 0.09090909090909091, \"closing_book_depth_imbalance\": 0.5318588048096592, \"end_ms\": 1790392800000, \"historical_aggressor_buy_share\": 0.09090909090909091, \"sell_count\": 10, \"signed_imbalance\": 0.5318588048096592, \"spread\": 1.1919092485065824e-07, \"start_ms\": 1790392500000, \"trade_count\": 11, \"volatility\": 2.5025104119284106e-05}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.09090909090909091,
+            "regularized_logistic_v1": 0.5256758280655756
+          },
+          "buy_mass": 0.49841070282265443,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.40661082376306334,
+          "normalization": 0.9589622492791541,
+          "path_weight": 0.743400344112583,
+          "phase": 1.3139492570010214,
+          "sell_mass": 0.4605515464564997,
+          "signed_phase": 1.3139492570010214,
+          "trend_probability": 0.40845192223283655
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.5197396489771173,
+        "raw_probability_buy": 0.5197396489771173
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.09090909090909091, \"regularized_logistic_v1\": 0.5256758280655756}, \"buy_mass\": 0.49841070282265443, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.40661082376306334, \"normalization\": 0.9589622492791541, \"path_weight\": 0.743400344112583, \"phase\": 1.3139492570010214, \"sell_mass\": 0.4605515464564997, \"signed_phase\": 1.3139492570010214, \"trend_probability\": 0.40845192223283655}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.5197396489771173, \"raw_probability_buy\": 0.5197396489771173}",
+      "label": {
+        "buy_count": 0,
+        "buy_quantity": "0",
+        "buy_ratio": null,
+        "coverage_complete": false,
+        "end_ms": 1790392860000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392800000,
+        "trade_count": 0
+      },
+      "label_json": "{\"buy_count\": 0, \"buy_quantity\": \"0\", \"buy_ratio\": null, \"coverage_complete\": false, \"end_ms\": 1790392860000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392800000, \"trade_count\": 0}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392860000,
+      "slot_start_ms": 1790392800000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392860899
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 1,
+        "buy_ratio": 0.09090909090909091,
+        "closing_book_depth_imbalance": 0.4836431321848829,
+        "end_ms": 1790392860000,
+        "historical_aggressor_buy_share": 0.09090909090909091,
+        "sell_count": 10,
+        "signed_imbalance": 0.4836431321848829,
+        "spread": 1.1919092485065824e-07,
+        "start_ms": 1790392560000,
+        "trade_count": 11,
+        "volatility": 2.5025104119284106e-05
+      },
+      "features_json": "{\"buy_count\": 1, \"buy_ratio\": 0.09090909090909091, \"closing_book_depth_imbalance\": 0.4836431321848829, \"end_ms\": 1790392860000, \"historical_aggressor_buy_share\": 0.09090909090909091, \"sell_count\": 10, \"signed_imbalance\": 0.4836431321848829, \"spread\": 1.1919092485065824e-07, \"start_ms\": 1790392560000, \"trade_count\": 11, \"volatility\": 2.5025104119284106e-05}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.09090909090909091,
+            "regularized_logistic_v1": 0.5156006057795048
+          },
+          "buy_mass": 0.48861108308647594,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.40655522936644056,
+          "normalization": 0.9632457079061048,
+          "path_weight": 0.7245782623991737,
+          "phase": 1.3468234848752605,
+          "sell_mass": 0.4746346248196288,
+          "signed_phase": 1.3468234848752605,
+          "trend_probability": 0.4082292448430893
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.507254877001855,
+        "raw_probability_buy": 0.507254877001855
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.09090909090909091, \"regularized_logistic_v1\": 0.5156006057795048}, \"buy_mass\": 0.48861108308647594, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.40655522936644056, \"normalization\": 0.9632457079061048, \"path_weight\": 0.7245782623991737, \"phase\": 1.3468234848752605, \"sell_mass\": 0.4746346248196288, \"signed_phase\": 1.3468234848752605, \"trend_probability\": 0.4082292448430893}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.507254877001855, \"raw_probability_buy\": 0.507254877001855}",
+      "label": {
+        "buy_count": 47,
+        "buy_quantity": "0.031187",
+        "buy_ratio": 0.6438356164383562,
+        "coverage_complete": false,
+        "end_ms": 1790392920000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 26,
+        "sell_quantity": "0.002426",
+        "start_ms": 1790392860000,
+        "trade_count": 73
+      },
+      "label_json": "{\"buy_count\": 47, \"buy_quantity\": \"0.031187\", \"buy_ratio\": 0.6438356164383562, \"coverage_complete\": false, \"end_ms\": 1790392920000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 26, \"sell_quantity\": \"0.002426\", \"start_ms\": 1790392860000, \"trade_count\": 73}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392920000,
+      "slot_start_ms": 1790392860000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392920853
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 48,
+        "buy_ratio": 0.5714285714285714,
+        "closing_book_depth_imbalance": 0.1675359273283656,
+        "end_ms": 1790392920000,
+        "historical_aggressor_buy_share": 0.5714285714285714,
+        "sell_count": 36,
+        "signed_imbalance": 0.1675359273283656,
+        "spread": 1.1917815459659118e-07,
+        "start_ms": 1790392620000,
+        "trade_count": 84,
+        "volatility": 1.0867728409281747e-05
+      },
+      "features_json": "{\"buy_count\": 48, \"buy_ratio\": 0.5714285714285714, \"closing_book_depth_imbalance\": 0.1675359273283656, \"end_ms\": 1790392920000, \"historical_aggressor_buy_share\": 0.5714285714285714, \"sell_count\": 36, \"signed_imbalance\": 0.1675359273283656, \"spread\": 1.1917815459659118e-07, \"start_ms\": 1790392620000, \"trade_count\": 84, \"volatility\": 1.0867728409281747e-05}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.5714285714285714,
+            "regularized_logistic_v1": 0.5498550928306174
+          },
+          "buy_mass": 0.5188282618100495,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.5160326440217008,
+          "normalization": 1.0001547376353097,
+          "path_weight": 0.5829929230472282,
+          "phase": 1.5659925837852382,
+          "sell_mass": 0.4813264758252603,
+          "signed_phase": 1.5659925837852382,
+          "trend_probability": 0.5166324891055514
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.51874799197245,
+        "raw_probability_buy": 0.51874799197245
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.5714285714285714, \"regularized_logistic_v1\": 0.5498550928306174}, \"buy_mass\": 0.5188282618100495, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.5160326440217008, \"normalization\": 1.0001547376353097, \"path_weight\": 0.5829929230472282, \"phase\": 1.5659925837852382, \"sell_mass\": 0.4813264758252603, \"signed_phase\": 1.5659925837852382, \"trend_probability\": 0.5166324891055514}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.51874799197245, \"raw_probability_buy\": 0.51874799197245}",
+      "label": {
+        "buy_count": 117,
+        "buy_quantity": "0.218714",
+        "buy_ratio": 1.0,
+        "coverage_complete": false,
+        "end_ms": 1790392980000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392920000,
+        "trade_count": 117
+      },
+      "label_json": "{\"buy_count\": 117, \"buy_quantity\": \"0.218714\", \"buy_ratio\": 1.0, \"coverage_complete\": false, \"end_ms\": 1790392980000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392920000, \"trade_count\": 117}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790392980000,
+      "slot_start_ms": 1790392920000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790392981841
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"incomplete_coverage\", \"insufficient_label_trades\", \"provider_coverage_not_certifiable\"]",
+      "exclusions": [
+        "incomplete_coverage",
+        "insufficient_label_trades",
+        "provider_coverage_not_certifiable"
+      ],
+      "features": {
+        "buy_count": 164,
+        "buy_ratio": 0.8282828282828283,
+        "closing_book_depth_imbalance": -0.34589888891811466,
+        "end_ms": 1790392980000,
+        "historical_aggressor_buy_share": 0.8282828282828283,
+        "sell_count": 34,
+        "signed_imbalance": -0.34589888891811466,
+        "spread": 1.1915634211716154e-07,
+        "start_ms": 1790392680000,
+        "trade_count": 198,
+        "volatility": 4.879637435743025e-06
+      },
+      "features_json": "{\"buy_count\": 164, \"buy_ratio\": 0.8282828282828283, \"closing_book_depth_imbalance\": -0.34589888891811466, \"end_ms\": 1790392980000, \"historical_aggressor_buy_share\": 0.8282828282828283, \"sell_count\": 34, \"signed_imbalance\": -0.34589888891811466, \"spread\": 1.1915634211716154e-07, \"start_ms\": 1790392680000, \"trade_count\": 198, \"volatility\": 4.879637435743025e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.8282828282828283,
+            "regularized_logistic_v1": 0.4963125541137041
+          },
+          "buy_mass": 0.5041793567482075,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.5741912275709826,
+          "normalization": 0.982140264639396,
+          "path_weight": 0.3336332680152041,
+          "phase": 1.441751233922526,
+          "sell_mass": 0.47796090789118856,
+          "signed_phase": 1.699841419667267,
+          "trend_probability": 0.5729783021775215
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.513347609196455,
+        "raw_probability_buy": 0.513347609196455
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.8282828282828283, \"regularized_logistic_v1\": 0.4963125541137041}, \"buy_mass\": 0.5041793567482075, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.5741912275709826, \"normalization\": 0.982140264639396, \"path_weight\": 0.3336332680152041, \"phase\": 1.441751233922526, \"sell_mass\": 0.47796090789118856, \"signed_phase\": 1.699841419667267, \"trend_probability\": 0.5729783021775215}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.513347609196455, \"raw_probability_buy\": 0.513347609196455}",
+      "label": {
+        "buy_count": 2,
+        "buy_quantity": "0.007097",
+        "buy_ratio": 1.0,
+        "coverage_complete": false,
+        "end_ms": 1790393040000,
+        "exclusion_reasons": [
+          "provider_coverage_not_certifiable"
+        ],
+        "sell_count": 0,
+        "sell_quantity": "0",
+        "start_ms": 1790392980000,
+        "trade_count": 2
+      },
+      "label_json": "{\"buy_count\": 2, \"buy_quantity\": \"0.007097\", \"buy_ratio\": 1.0, \"coverage_complete\": false, \"end_ms\": 1790393040000, \"exclusion_reasons\": [\"provider_coverage_not_certifiable\"], \"sell_count\": 0, \"sell_quantity\": \"0\", \"start_ms\": 1790392980000, \"trade_count\": 2}",
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790393040000,
+      "slot_start_ms": 1790392980000,
+      "status": "resolved_unscoreable",
+      "updated_at_ms": 1790393041830
+    },
+    {
+      "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+      "exclusion_json": "[\"operator_stop_before_slot_completion\"]",
+      "exclusions": [
+        "operator_stop_before_slot_completion"
+      ],
+      "features": {
+        "buy_count": 166,
+        "buy_ratio": 0.8645833333333334,
+        "closing_book_depth_imbalance": -0.5169862097803932,
+        "end_ms": 1790393040000,
+        "historical_aggressor_buy_share": 0.8645833333333334,
+        "sell_count": 26,
+        "signed_imbalance": -0.5169862097803932,
+        "spread": 1.1915634211716154e-07,
+        "start_ms": 1790392740000,
+        "trade_count": 192,
+        "volatility": 4.948584190192953e-06
+      },
+      "features_json": "{\"buy_count\": 166, \"buy_ratio\": 0.8645833333333334, \"closing_book_depth_imbalance\": -0.5169862097803932, \"end_ms\": 1790393040000, \"historical_aggressor_buy_share\": 0.8645833333333334, \"sell_count\": 26, \"signed_imbalance\": -0.5169862097803932, \"spread\": 1.1915634211716154e-07, \"start_ms\": 1790392740000, \"trade_count\": 192, \"volatility\": 4.948584190192953e-06}",
+      "forecast": {
+        "diagnostics": {
+          "artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+          "baseline_probabilities": {
+            "development_prior_v1": 0.5,
+            "flow_persistence_v1": 0.8645833333333334,
+            "regularized_logistic_v1": 0.4681414104524919
+          },
+          "buy_mass": 0.4567976731461927,
+          "calibration_status": "uncalibrated",
+          "conservative_probability": 0.5821699613464445,
+          "normalization": 0.9650752494342826,
+          "path_weight": 0.2623146929040925,
+          "phase": 1.3240664397007689,
+          "sell_mass": 0.5082775762880899,
+          "signed_phase": 1.8175262138890242,
+          "trend_probability": 0.5803659226725582
+        },
+        "model_id": "normalized_born_v1",
+        "probability_buy": 0.4733285548603209,
+        "raw_probability_buy": 0.4733285548603209
+      },
+      "forecast_json": "{\"diagnostics\": {\"artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"baseline_probabilities\": {\"development_prior_v1\": 0.5, \"flow_persistence_v1\": 0.8645833333333334, \"regularized_logistic_v1\": 0.4681414104524919}, \"buy_mass\": 0.4567976731461927, \"calibration_status\": \"uncalibrated\", \"conservative_probability\": 0.5821699613464445, \"normalization\": 0.9650752494342826, \"path_weight\": 0.2623146929040925, \"phase\": 1.3240664397007689, \"sell_mass\": 0.5082775762880899, \"signed_phase\": 1.8175262138890242, \"trend_probability\": 0.5803659226725582}, \"model_id\": \"normalized_born_v1\", \"probability_buy\": 0.4733285548603209, \"raw_probability_buy\": 0.4733285548603209}",
+      "label": null,
+      "label_json": null,
+      "model_id": "normalized_born_v1",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_end_ms": 1790393100000,
+      "slot_start_ms": 1790393040000,
+      "status": "cancelled",
+      "updated_at_ms": 1790393058957
+    }
+  ],
+  "implementation_revision": "v8r1",
+  "integrity": {
+    "checked_slots": 20,
+    "error_codes": {},
+    "error_count": 0,
+    "errors": [],
+    "state": "valid",
+    "valid": true
+  },
+  "lease": null,
+  "lifecycle_events": [
+    {
+      "created_at_ms": 1790391947873,
+      "event_id": 1,
+      "event_type": "run_created",
+      "payload": {
+        "artifact_purpose": "diagnostic_fixture",
+        "book_depth_levels": 1000,
+        "cadence_ms": 60000,
+        "capture_policy": "uncertified_stream_v1",
+        "clock_policy": "exchange_clock_watermark_v1",
+        "decision_lead_ms": 0,
+        "eligibility_policy": "certified_continuity_v1",
+        "feature_policy": "causal_trade_book_v1",
+        "horizon_ms": 60000,
+        "implementation_revision": "v8r1",
+        "inference_policy": "hac_plus_block_sensitivity_v1",
+        "label_policy": "half_open_streamed_trades_v1",
+        "lookback_ms": 300000,
+        "minimum_label_trades": 30,
+        "mode": "diagnostic",
+        "model_artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+        "primary_comparator": "regularized_logistic_v1",
+        "primary_metric": "per_trade_negative_log_likelihood",
+        "provider": "htx-ws",
+        "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+        "schema_version": 8,
+        "settlement_delay_ms": 0,
+        "symbol": "btcusdt",
+        "target_eligible": 1,
+        "terminal_slot_limit": 20
+      },
+      "payload_json": "{\"artifact_purpose\": \"diagnostic_fixture\", \"book_depth_levels\": 1000, \"cadence_ms\": 60000, \"capture_policy\": \"uncertified_stream_v1\", \"clock_policy\": \"exchange_clock_watermark_v1\", \"decision_lead_ms\": 0, \"eligibility_policy\": \"certified_continuity_v1\", \"feature_policy\": \"causal_trade_book_v1\", \"horizon_ms\": 60000, \"implementation_revision\": \"v8r1\", \"inference_policy\": \"hac_plus_block_sensitivity_v1\", \"label_policy\": \"half_open_streamed_trades_v1\", \"lookback_ms\": 300000, \"minimum_label_trades\": 30, \"mode\": \"diagnostic\", \"model_artifact_hash\": \"436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac\", \"primary_comparator\": \"regularized_logistic_v1\", \"primary_metric\": \"per_trade_negative_log_likelihood\", \"provider\": \"htx-ws\", \"run_id\": \"btcusdt-diagnostic-20260926-063547-616f718c\", \"schema_version\": 8, \"settlement_delay_ms\": 0, \"symbol\": \"btcusdt\", \"target_eligible\": 1, \"terminal_slot_limit\": 20}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": null
+    },
+    {
+      "created_at_ms": 1790391947878,
+      "event_id": 2,
+      "event_type": "run_status",
+      "payload": {
+        "detail": "",
+        "status": "running"
+      },
+      "payload_json": "{\"detail\": \"\", \"status\": \"running\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": null
+    },
+    {
+      "created_at_ms": 1790391950834,
+      "event_id": 3,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790391960000
+      },
+      "payload_json": "{\"end_ms\": 1790391960000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790391900000
+    },
+    {
+      "created_at_ms": 1790391950836,
+      "event_id": 4,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "to": "skipped"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"to\": \"skipped\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790391900000
+    },
+    {
+      "created_at_ms": 1790391950837,
+      "event_id": 5,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392020000
+      },
+      "payload_json": "{\"end_ms\": 1790392020000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790391960000
+    },
+    {
+      "created_at_ms": 1790391961834,
+      "event_id": 6,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790391960655,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790391960655, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790391960000
+    },
+    {
+      "created_at_ms": 1790391961834,
+      "event_id": 7,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790391960000
+    },
+    {
+      "created_at_ms": 1790392021839,
+      "event_id": 8,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392020652,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392020652, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790391960000
+    },
+    {
+      "created_at_ms": 1790392021844,
+      "event_id": 9,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392080000
+      },
+      "payload_json": "{\"end_ms\": 1790392080000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392020000
+    },
+    {
+      "created_at_ms": 1790392021859,
+      "event_id": 10,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392020652,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392020652, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392020000
+    },
+    {
+      "created_at_ms": 1790392021859,
+      "event_id": 11,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392020000
+    },
+    {
+      "created_at_ms": 1790392081926,
+      "event_id": 12,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392080650,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392080650, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392020000
+    },
+    {
+      "created_at_ms": 1790392081929,
+      "event_id": 13,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392140000
+      },
+      "payload_json": "{\"end_ms\": 1790392140000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392080000
+    },
+    {
+      "created_at_ms": 1790392081942,
+      "event_id": 14,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392080650,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392080650, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392080000
+    },
+    {
+      "created_at_ms": 1790392081942,
+      "event_id": 15,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392080000
+    },
+    {
+      "created_at_ms": 1790392141839,
+      "event_id": 16,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392140651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392140651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392080000
+    },
+    {
+      "created_at_ms": 1790392141841,
+      "event_id": 17,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392200000
+      },
+      "payload_json": "{\"end_ms\": 1790392200000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392140000
+    },
+    {
+      "created_at_ms": 1790392141845,
+      "event_id": 18,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392140651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392140651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392140000
+    },
+    {
+      "created_at_ms": 1790392141845,
+      "event_id": 19,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392140000
+    },
+    {
+      "created_at_ms": 1790392201840,
+      "event_id": 20,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392200650,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392200650, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392140000
+    },
+    {
+      "created_at_ms": 1790392201842,
+      "event_id": 21,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392260000
+      },
+      "payload_json": "{\"end_ms\": 1790392260000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392200000
+    },
+    {
+      "created_at_ms": 1790392201850,
+      "event_id": 22,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392200650,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392200650, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392200000
+    },
+    {
+      "created_at_ms": 1790392201850,
+      "event_id": 23,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392200000
+    },
+    {
+      "created_at_ms": 1790392261847,
+      "event_id": 24,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392260651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392260651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392200000
+    },
+    {
+      "created_at_ms": 1790392261851,
+      "event_id": 25,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392320000
+      },
+      "payload_json": "{\"end_ms\": 1790392320000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392260000
+    },
+    {
+      "created_at_ms": 1790392261878,
+      "event_id": 26,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392260651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392260651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392260000
+    },
+    {
+      "created_at_ms": 1790392261878,
+      "event_id": 27,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392260000
+    },
+    {
+      "created_at_ms": 1790392321844,
+      "event_id": 28,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392320651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392320651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392260000
+    },
+    {
+      "created_at_ms": 1790392321848,
+      "event_id": 29,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392380000
+      },
+      "payload_json": "{\"end_ms\": 1790392380000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392320000
+    },
+    {
+      "created_at_ms": 1790392321882,
+      "event_id": 30,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392320651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392320651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392320000
+    },
+    {
+      "created_at_ms": 1790392321882,
+      "event_id": 31,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392320000
+    },
+    {
+      "created_at_ms": 1790392381836,
+      "event_id": 32,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392380651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392380651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392320000
+    },
+    {
+      "created_at_ms": 1790392381844,
+      "event_id": 33,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392440000
+      },
+      "payload_json": "{\"end_ms\": 1790392440000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392380000
+    },
+    {
+      "created_at_ms": 1790392381879,
+      "event_id": 34,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392380651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392380651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392380000
+    },
+    {
+      "created_at_ms": 1790392381879,
+      "event_id": 35,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392380000
+    },
+    {
+      "created_at_ms": 1790392441851,
+      "event_id": 36,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392440651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392440651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392380000
+    },
+    {
+      "created_at_ms": 1790392441856,
+      "event_id": 37,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392500000
+      },
+      "payload_json": "{\"end_ms\": 1790392500000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392440000
+    },
+    {
+      "created_at_ms": 1790392441895,
+      "event_id": 38,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392440651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392440651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392440000
+    },
+    {
+      "created_at_ms": 1790392441895,
+      "event_id": 39,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392440000
+    },
+    {
+      "created_at_ms": 1790392501843,
+      "event_id": 40,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392500651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392500651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392440000
+    },
+    {
+      "created_at_ms": 1790392501850,
+      "event_id": 41,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392560000
+      },
+      "payload_json": "{\"end_ms\": 1790392560000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392500000
+    },
+    {
+      "created_at_ms": 1790392501890,
+      "event_id": 42,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392500651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392500651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392500000
+    },
+    {
+      "created_at_ms": 1790392501890,
+      "event_id": 43,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392500000
+    },
+    {
+      "created_at_ms": 1790392561837,
+      "event_id": 44,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392560652,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392560652, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392500000
+    },
+    {
+      "created_at_ms": 1790392561846,
+      "event_id": 45,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392620000
+      },
+      "payload_json": "{\"end_ms\": 1790392620000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392560000
+    },
+    {
+      "created_at_ms": 1790392561863,
+      "event_id": 46,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392560652,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392560652, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392560000
+    },
+    {
+      "created_at_ms": 1790392561863,
+      "event_id": 47,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392560000
+    },
+    {
+      "created_at_ms": 1790392621859,
+      "event_id": 48,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392620650,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392620650, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392560000
+    },
+    {
+      "created_at_ms": 1790392621868,
+      "event_id": 49,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392680000
+      },
+      "payload_json": "{\"end_ms\": 1790392680000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392620000
+    },
+    {
+      "created_at_ms": 1790392621888,
+      "event_id": 50,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392620650,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392620650, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392620000
+    },
+    {
+      "created_at_ms": 1790392621888,
+      "event_id": 51,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392620000
+    },
+    {
+      "created_at_ms": 1790392680851,
+      "event_id": 52,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392680650,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392680650, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392620000
+    },
+    {
+      "created_at_ms": 1790392680856,
+      "event_id": 53,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392740000
+      },
+      "payload_json": "{\"end_ms\": 1790392740000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392680000
+    },
+    {
+      "created_at_ms": 1790392680869,
+      "event_id": 54,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392680650,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392680650, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392680000
+    },
+    {
+      "created_at_ms": 1790392680869,
+      "event_id": 55,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392680000
+    },
+    {
+      "created_at_ms": 1790392740846,
+      "event_id": 56,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392740651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392740651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392680000
+    },
+    {
+      "created_at_ms": 1790392740851,
+      "event_id": 57,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392800000
+      },
+      "payload_json": "{\"end_ms\": 1790392800000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392740000
+    },
+    {
+      "created_at_ms": 1790392740868,
+      "event_id": 58,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392740651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392740651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392740000
+    },
+    {
+      "created_at_ms": 1790392740868,
+      "event_id": 59,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392740000
+    },
+    {
+      "created_at_ms": 1790392800842,
+      "event_id": 60,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392800651,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392800651, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392740000
+    },
+    {
+      "created_at_ms": 1790392800847,
+      "event_id": 61,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392860000
+      },
+      "payload_json": "{\"end_ms\": 1790392860000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392800000
+    },
+    {
+      "created_at_ms": 1790392800862,
+      "event_id": 62,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392800651,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392800651, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392800000
+    },
+    {
+      "created_at_ms": 1790392800862,
+      "event_id": 63,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392800000
+    },
+    {
+      "created_at_ms": 1790392860899,
+      "event_id": 64,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392860600,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392860600, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392800000
+    },
+    {
+      "created_at_ms": 1790392860907,
+      "event_id": 65,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392920000
+      },
+      "payload_json": "{\"end_ms\": 1790392920000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392860000
+    },
+    {
+      "created_at_ms": 1790392860920,
+      "event_id": 66,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392860600,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392860600, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392860000
+    },
+    {
+      "created_at_ms": 1790392860920,
+      "event_id": 67,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392860000
+    },
+    {
+      "created_at_ms": 1790392920853,
+      "event_id": 68,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392920653,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392920653, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392860000
+    },
+    {
+      "created_at_ms": 1790392920862,
+      "event_id": 69,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790392980000
+      },
+      "payload_json": "{\"end_ms\": 1790392980000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392920000
+    },
+    {
+      "created_at_ms": 1790392920876,
+      "event_id": 70,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392920653,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392920653, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392920000
+    },
+    {
+      "created_at_ms": 1790392920876,
+      "event_id": 71,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392920000
+    },
+    {
+      "created_at_ms": 1790392981841,
+      "event_id": 72,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790392980653,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790392980653, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392920000
+    },
+    {
+      "created_at_ms": 1790392981847,
+      "event_id": 73,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790393040000
+      },
+      "payload_json": "{\"end_ms\": 1790393040000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392980000
+    },
+    {
+      "created_at_ms": 1790392981857,
+      "event_id": 74,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790392980653,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790392980653, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392980000
+    },
+    {
+      "created_at_ms": 1790392981857,
+      "event_id": 75,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392980000
+    },
+    {
+      "created_at_ms": 1790393041830,
+      "event_id": 76,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "observed_decision_ms": 1790393040652,
+        "to": "resolved_unscoreable"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"observed_decision_ms\": 1790393040652, \"to\": \"resolved_unscoreable\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790392980000
+    },
+    {
+      "created_at_ms": 1790393041838,
+      "event_id": 77,
+      "event_type": "slot_scheduled",
+      "payload": {
+        "end_ms": 1790393100000
+      },
+      "payload_json": "{\"end_ms\": 1790393100000}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790393040000
+    },
+    {
+      "created_at_ms": 1790393041850,
+      "event_id": 78,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "scheduled",
+        "observed_decision_ms": 1790393040652,
+        "to": "forecasted"
+      },
+      "payload_json": "{\"from\": \"scheduled\", \"observed_decision_ms\": 1790393040652, \"to\": \"forecasted\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790393040000
+    },
+    {
+      "created_at_ms": 1790393041850,
+      "event_id": 79,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "forecasted",
+        "to": "awaiting_label"
+      },
+      "payload_json": "{\"from\": \"forecasted\", \"to\": \"awaiting_label\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790393040000
+    },
+    {
+      "created_at_ms": 1790393058957,
+      "event_id": 80,
+      "event_type": "forecast_transition",
+      "payload": {
+        "from": "awaiting_label",
+        "to": "cancelled"
+      },
+      "payload_json": "{\"from\": \"awaiting_label\", \"to\": \"cancelled\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": 1790393040000
+    },
+    {
+      "created_at_ms": 1790393058964,
+      "event_id": 81,
+      "event_type": "run_status",
+      "payload": {
+        "detail": "",
+        "status": "stopped"
+      },
+      "payload_json": "{\"detail\": \"\", \"status\": \"stopped\"}",
+      "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+      "slot_start_ms": null
+    }
+  ],
+  "manifest": {
+    "artifact_purpose": "diagnostic_fixture",
+    "book_depth_levels": 1000,
+    "cadence_ms": 60000,
+    "capture_policy": "uncertified_stream_v1",
+    "clock_policy": "exchange_clock_watermark_v1",
+    "decision_lead_ms": 0,
+    "eligibility_policy": "certified_continuity_v1",
+    "feature_policy": "causal_trade_book_v1",
+    "horizon_ms": 60000,
+    "implementation_revision": "v8r1",
+    "inference_policy": "hac_plus_block_sensitivity_v1",
+    "label_policy": "half_open_streamed_trades_v1",
+    "lookback_ms": 300000,
+    "minimum_label_trades": 30,
+    "mode": "diagnostic",
+    "model_artifact_hash": "436512d485a2d36b04a972e1511c835ebde7e256ba884c9bb495c1a2ad253dac",
+    "primary_comparator": "regularized_logistic_v1",
+    "primary_metric": "per_trade_negative_log_likelihood",
+    "provider": "htx-ws",
+    "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+    "schema_version": 8,
+    "settlement_delay_ms": 0,
+    "symbol": "btcusdt",
+    "target_eligible": 1,
+    "terminal_slot_limit": 20
+  },
+  "raw_streams": {
+    "books": {
+      "count": 1111,
+      "first_exchange_time_ms": 1790391948651,
+      "last_exchange_time_ms": 1790393058650
+    },
+    "trades": {
+      "count": 3889,
+      "first_exchange_time_ms": 1790391886712,
+      "last_exchange_time_ms": 1790393013398
+    }
+  },
+  "run_id": "btcusdt-diagnostic-20260926-063547-616f718c",
+  "schema_version": 8,
+  "status": "stopped",
+  "updated_at_ms": 1790393058964
+}
