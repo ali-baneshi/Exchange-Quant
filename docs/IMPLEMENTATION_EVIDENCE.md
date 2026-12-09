@@ -19,6 +19,37 @@ captures, or a new certification.
 | Analysis | [`analysis.py`](../exchange_q/analysis.py), [`report.py`](../exchange_q/report.py), [`test_v8_analysis.py`](../tests/test_v8_analysis.py), [`test_v8_report.py`](../tests/test_v8_report.py) | Scores and paired inference describe eligible rows; the presence of a verdict does not establish primary mode, preregistration, sufficient power, multiplicity control, or profitability. |
 | Compatibility and operations | [`test_v8_compat.py`](../tests/test_v8_compat.py), [`test_v8_bootstrap_gates.py`](../tests/test_v8_bootstrap_gates.py), [`test_v8_cli.py`](../tests/test_v8_cli.py) | V7 inspection is read-only; v8 diagnostic resume and bootstrap gates have tests. Live capture and operational reliability are not established by unit tests. |
 
+## Confirmed integrity gaps
+
+- **Certification and command-line overrides:** [`run`](../exchange_q/cli.py#L380)
+  validates the certification against the study and profile before it applies
+  the provider, symbol, and timing overrides to the
+  [manifest](../exchange_q/cli.py#L409). In an isolated in-memory harness with
+  a fake runner and store, a KuCoin/BTC certification was accepted while the
+  resulting manifest specified Binance/ETH and a 120-second horizon. This
+  demonstrates a gate defect in the harness; no live run was checked.
+- **Future-dated certifications:** The
+  [freshness check](../exchange_q/cli.py#L908) rejects nonpositive and older
+  timestamps but has no future-time bound. An otherwise valid certificate
+  dated one year in the future produced an empty defect list in an isolated
+  in-memory check. No live certification or exchange interaction was tested.
+- **Partial coverage:** [`build_label`](../exchange_q/store.py#L538) requires
+  an overlapping complete row and no overlapping incomplete row; it does not
+  prove coverage of the entire label interval. An in-memory store reported a
+  `[100, 200)` label complete with only `[100, 110)` marked complete. This is
+  a label-check finding, not proof that any specific live label was affected.
+- **Repair changes the base database:** Static inspection shows that
+  [`repair_gap`](../exchange_q/repair.py#L292) records the recovery attempt in
+  the base database while returning `base_database_modified: false`. The
+  [base-untouched test](../tests/test_v8_repair.py#L515) compares trade and
+  interval rows, not all tables or database bytes. No live repair was run.
+- **Missing clean-checkout preflight:** The tracked
+  [`supervised_capture.sh`](../scripts/supervised_capture.sh#L90) invokes
+  `scripts/preflight_capture.sh` by default, but that file is not tracked in
+  this checkout. A clean clone therefore lacks that default gate; supplying a
+  `PREFLIGHT_BIN` override follows a different path. This is a tracked-file
+  and script inspection, not a live supervisor test.
+
 ## Material limitations
 
 1. `build_label` considers coverage complete when an overlapping coverage row
