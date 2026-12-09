@@ -1,5 +1,15 @@
 # Exchange-Q
 
+**Archived research record.** Development and support have stopped. Exchange-Q
+is unsuitable for production or trading use.
+
+The work stopped because the directly inspectable primary result is a
+five-window smoke with almost constant forecasts, its raw capture cannot be
+reconstructed from the export, and important evidence-integrity defects remain
+unresolved. Further study would require new data and implementation work outside
+this frozen record. See the [implementation audit](docs/IMPLEMENTATION_EVIDENCE.md)
+and [evidence status](docs/EVIDENCE_STATUS.md).
+
 Exchange-Q is research infrastructure for forecasting the fraction of future
 trades initiated by buyers on a public market-data feed. The current tracked
 implementation writes schema v8 and identifies itself as revision `v8r1`.
@@ -22,20 +32,66 @@ five seconds. The dataset builder currently uses zero lead, so development and
 primary-run feature timing differ; assess this mismatch before making a claim.
 
 The default diagnostic profile uses HTX, which cannot certify trade continuity
-and produces no scoreable labels. KuCoin and Binance have sequenced adapters;
-scoreability depends on a matching, fresh certification and actual capture
-health. A diagnostic run can use a sequenced adapter and calculate scores, but
-its evidence status remains diagnostic. No continuity mechanism proves that
-every possible upstream or implementation defect has been detected.
+and produces no scoreable labels. KuCoin and Binance have sequenced adapters.
+The implemented certification gates have known override and timestamp defects,
+and capture health is not guaranteed. A diagnostic run can use a sequenced
+adapter and calculate scores, but its evidence status remains diagnostic. No
+continuity mechanism proves that every upstream or implementation defect has
+been detected.
 
 See [Architecture](ARCHITECTURE.md) and the
 [implementation and evidence audit](docs/IMPLEMENTATION_EVIDENCE.md) for
 the data flow, gates, and limitations.
 
-## Install and check
+## Reproduce the historical smoke
+
+The tracked export contains five scoreable windows and 482 trades. This check
+recalculates descriptive scores from that export; the raw capture cannot be
+reconstructed from the export alone. The result does not establish superiority,
+calibration, or generalization, and is not a new prospective study.
+
+Use Python 3.10 or newer with the dependencies declared in `pyproject.toml`
+installed, for example with `python -m pip install .` in an environment of your
+choice. Installation may require package-network access; the check itself is
+offline and does not connect to an exchange. Run it from the repository root:
+
+```sh
+python - <<'PY'
+import hashlib
+import json
+from pathlib import Path
+from exchange_q.analysis import score_baselines, score_rows
+
+path = Path("artifacts/v8/exports/btcusdt-primary-20260924-101557-2e7bc49c.json")
+expected_hash = "f4a3f8ed0cb37ef2b22d11c85b9f00b5d7ca7e78d1c05baf8b9f4a31d3fd0291"
+assert hashlib.sha256(path.read_bytes()).hexdigest() == expected_hash
+payload = json.loads(path.read_text(encoding="utf-8"))
+rows = [row for row in payload["forecast_slots"]
+        if row["status"] == "resolved_scoreable"]
+model = score_rows(rows)
+baselines = score_baselines(rows)
+assert len(rows) == 5 and model.total_trades == 482
+assert abs(model.negative_log_likelihood - 0.683783) < 0.00001
+assert abs(baselines["regularized_logistic_v1"].negative_log_likelihood
+           - 0.767291) < 0.00001
+assert abs(baselines["development_prior_v1"].negative_log_likelihood
+           - 0.693371) < 0.00001
+assert abs(baselines["flow_persistence_v1"].negative_log_likelihood
+           - 1.026315) < 0.00001
+probabilities = [row["forecast"]["probability_buy"] for row in rows]
+print("windows:", len(rows), "trades:", model.total_trades)
+print("Born NLL:", model.negative_log_likelihood)
+for name, result in sorted(baselines.items()):
+    print(name, "NLL:", result.negative_log_likelihood)
+print("forecast spread:", max(probabilities) - min(probabilities))
+PY
+```
+
+## Historical development checks
 
 Python 3.10 or newer is required. Install dependencies in an environment of your
-choice and run the local checks:
+choice to run the historical checks. Tests can overwrite fixed paths under
+`runs/` and `datasets/`; run them only in a disposable, isolated copy:
 
 ```bash
 python3 -m pip install -e '.[dev]'
@@ -47,9 +103,10 @@ make compile
 The runtime uses NumPy, SciPy, statsmodels, and websockets; it is not limited to
 the Python standard library.
 
-## Run and inspect
+## Historical run and inspect commands
 
-The following command connects to a live public feed, creates a single-run
+These instructions are retained for historical context, not as recommendations
+to operate the archived software. The following command connects to a live public feed, creates a single-run
 database and, if needed, a diagnostic fixture artifact, and displays a bounded
 foreground diagnostic. It does not place orders.
 

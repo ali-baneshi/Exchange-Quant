@@ -1,11 +1,38 @@
 # Schema-v8 Runbook
 
-This is an operational guide to the tracked `v8r1` implementation, not an
-instruction to start a live run. Live capture, connectivity tests,
-certification, and repair access external exchange services. Network
-availability, runtime, disk use, and data quality vary. The system never
-places orders. Read [evidence status](EVIDENCE_STATUS.md) and the
-[implementation audit](IMPLEMENTATION_EVIDENCE.md) before planning a study.
+**Archived research record.** Development and support have stopped. The
+software is unsuitable for production or trading use. The work stopped with
+only a five-window smoke result, an export that cannot reconstruct the raw
+capture, and unresolved evidence-integrity defects.
+
+This document describes historical operations of the tracked `v8r1`
+implementation. Its commands are retained as a record, not as current
+recommendations. Live capture, connectivity tests, certification, and repair
+access external exchange services. The system never places orders. See
+[evidence status](EVIDENCE_STATUS.md) and the
+[implementation audit](IMPLEMENTATION_EVIDENCE.md) for the evidence boundary.
+
+## Offline archive validation
+
+On December 9, 2026, the tracked suite ran in a disposable snapshot with a
+private temporary directory and no network. With Python 3.14.7, NumPy 2.5.5,
+SciPy 1.18.1, statsmodels 0.15.0, websockets 16.1.1, pytest 9.0.3, Ruff
+0.17.6, setuptools 84.2.1, and wheel 0.48.0, `python -m pytest -q -ra`
+reported **208 passed, one failed, and no skips**. The failure was
+[`test_diagnostic_profile_builds_artifact_and_runs_with_generated_defaults`](../tests/test_v7_cli.py#L183):
+it patches a provider class name after the
+[provider registry](../exchange_q/cli.py#L838) has retained the original class,
+so it attempts to use the live provider and fails in the network-isolated
+sandbox. No exchange connection or live capture occurred.
+
+In the same baseline, `pip check`, Ruff, source compilation, tracked shell
+syntax checks, a wheel build, the weekly power command, and the
+[offline smoke reproduction](../README.md#reproduce-the-historical-smoke)
+passed. This is an environment-specific validation record, not a claim that
+the CI matrix or live behavior passed. Tests can overwrite fixed paths under
+`runs/`, `datasets/`, and `/tmp`; run them only in a disposable sandbox with
+private temporary storage and no network. Keep GitHub Actions workflows disabled
+for the archive so the existing test cannot initiate an online capture.
 
 ## Local setup
 
