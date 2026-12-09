@@ -203,7 +203,7 @@ def test_doctor_diagnostic_fails_closed_without_artifact(monkeypatch, capsys):
     """GAP-1 (cycle-6 audit): diagnostic doctor must compute readiness from
     real checks — a missing bundled artifact must fail the preflight exactly
     like the run command would at startup, never report ready:true."""
-    import exchange_q.cli as cli
+    from exchange_q import cli
 
     monkeypatch.setattr(
         cli,
@@ -1226,8 +1226,8 @@ def test_fit_rejects_degenerate_calibration_slope(tmp_path):
     a constant probability, so primary artifacts must fail closed (F1)."""
     from exchange_q import cli
     from exchange_q.artifacts import load_artifact
-    from exchange_q.models import ModelArtifact, NormalizedBornModel
     from exchange_q.domain import FeatureWindow
+    from exchange_q.models import ModelArtifact, NormalizedBornModel
 
     dataset = tmp_path / "dataset.json"
     dataset.write_text(

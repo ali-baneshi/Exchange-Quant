@@ -11,10 +11,10 @@ import asyncio
 import json
 
 import pytest
+from websockets.exceptions import ConnectionClosed
 
 from exchange_q.providers.kucoin_ws import KucoinSequencedProvider
 from exchange_q.store import V7Store
-from websockets.exceptions import ConnectionClosed
 
 
 class _EnvelopeSocket:

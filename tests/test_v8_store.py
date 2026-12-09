@@ -409,8 +409,8 @@ def _save_trade(store, trade_id, exchange_time_ms, side="buy"):
             exchange_time_ms=exchange_time_ms,
             received_time_ms=exchange_time_ms + 10,
             aggressor_side=side,
-            price=Decimal("100"),
-            quantity=Decimal("1"),
+            price=Decimal(100),
+            quantity=Decimal(1),
         )
     )
 

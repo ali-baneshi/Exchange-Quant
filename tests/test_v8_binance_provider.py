@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from exchange_q.providers.binance_ws import BinanceDepthBook, BinanceSequencedProvider
 from exchange_q.capture import CaptureHooks
+from exchange_q.providers.binance_ws import BinanceDepthBook, BinanceSequencedProvider
 
 
 def test_depth_book_resync_after_gap():

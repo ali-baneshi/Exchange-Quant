@@ -13,7 +13,9 @@ import sys
 import time
 import uuid
 from dataclasses import dataclass, replace
+from pathlib import Path
 
+from exchange_q import repair
 from exchange_q.analysis import (
     calibration_parameters,
     required_sample_size,
@@ -26,7 +28,6 @@ from exchange_q.monitor import RunConsole
 from exchange_q.providers.binance_ws import BinanceSequencedProvider
 from exchange_q.providers.htx_ws import HtxWebSocketProvider
 from exchange_q.providers.kucoin_ws import KucoinSequencedProvider
-from exchange_q import repair
 from exchange_q.report import build_analysis_document, format_research_report
 from exchange_q.runner import LiveRunner
 from exchange_q.store import V7Store
@@ -993,8 +994,10 @@ async def _doctor(parser, args) -> int:
         # must preflight the same gates so `ready` never lies to the operator.
         if checks["certification_exists"]:
             try:
-                with open(certification_path, encoding="utf-8") as handle:
-                    certification_document = json.load(handle)
+                certification_text = await asyncio.to_thread(
+                    Path(certification_path).read_text, encoding="utf-8"
+                )
+                certification_document = json.loads(certification_text)
             except (OSError, json.JSONDecodeError):
                 certification_document = None
             if certification_document is None:

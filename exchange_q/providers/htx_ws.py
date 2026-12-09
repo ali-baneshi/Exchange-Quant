@@ -141,7 +141,7 @@ class HtxWebSocketProvider:
             # hung socket close cannot stall the runner's finally block.
             try:
                 await asyncio.wait_for(self._socket.close(), timeout=5.0)
-            except Exception:  # noqa: BLE001 — teardown must never raise
+            except Exception:  # noqa: BLE001, S110 — teardown must never raise
                 pass
             self._socket = None
 

@@ -14,11 +14,11 @@ import pytest
 import websockets
 
 from exchange_q.capture import CaptureHooks
-from exchange_q.cli import SEQUENCED_PROVIDERS, _PROVIDER_CLASSES
+from exchange_q.cli import _PROVIDER_CLASSES, SEQUENCED_PROVIDERS
+from exchange_q.providers.base import ClockSanityGuard
 from exchange_q.providers.binance_ws import BinanceSequencedProvider
 from exchange_q.providers.htx_ws import HtxWebSocketProvider
 from exchange_q.providers.kucoin_ws import KucoinSequencedProvider
-from exchange_q.providers.base import ClockSanityGuard
 
 
 class _BreakOnceContext:

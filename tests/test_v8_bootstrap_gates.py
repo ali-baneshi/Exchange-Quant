@@ -93,6 +93,7 @@ def _run_pipeline(database: Path, tag: str, *, allow_repaired: bool = False):
         env["ALLOW_REPAIRED_CAPTURE"] = "1"
     return subprocess.run(
         ["bash", str(SCRIPT), str(database), tag, "dataset"],
+        check=False,
         capture_output=True,
         text=True,
         env=env,
@@ -125,6 +126,7 @@ def test_bootstrap_smoke_database_gate(tmp_path):
     try:
         result = subprocess.run(
             ["bash", str(SCRIPT), "no-such-capture.sqlite3", "gatetest-smoke", "smoke"],
+            check=False,
             capture_output=True,
             text=True,
             timeout=60,
@@ -199,6 +201,7 @@ def test_pipeline_accepts_repaired_corpus_with_explicit_opt_in(tmp_path):
 def test_pipeline_usage_is_fail_closed(missing_arg):
     result = subprocess.run(
         ["bash", str(SCRIPT)] if missing_arg else ["bash", str(SCRIPT), "x", "y"],
+        check=False,
         capture_output=True,
         text=True,
         timeout=30,
