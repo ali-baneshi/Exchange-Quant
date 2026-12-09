@@ -1,6 +1,10 @@
 # واژه‌نامه Exchange-Q
 
-**English schema reference:** [../SCHEMA_V5.md](../SCHEMA_V5.md)
+> **واژه‌نامهٔ تاریخی schema v5/v6 است.** تعریف‌ها و دستورهای آن مربوط به
+> نسخهٔ فعلی نیستند. مرجع فعلی: [schema v8](../SCHEMA_V8.md) و
+> [راهنمای اجرا](../RUNBOOK.md).
+
+**Historical schema reference:** [../SCHEMA_V5.md](../SCHEMA_V5.md)
 
 ---
 

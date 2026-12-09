@@ -1,8 +1,8 @@
 # System Snapshot — 2026-07-27
 
 > **Historical snapshot.** This schema-v5/model-v1 record is retained for context.
-> Use [SYSTEM_SNAPSHOT-2026-07-28.md](./SYSTEM_SNAPSHOT-2026-07-28.md) and the
-> current v6 operational references for present behavior.
+> For present behavior use [schema v8](../../SCHEMA_V8.md) and the
+> [runbook](../../RUNBOOK.md); the July 28 v6 snapshot is historical too.
 
 **Date:** 2026-07-27 | **Tests:** 94 passed | **Schema:** v5
 

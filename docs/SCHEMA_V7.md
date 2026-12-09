@@ -1,6 +1,7 @@
 # Schema v7
 
-**Current revision:** `v7r3`
+> **Historical reference only.** `v7r3` was the v7 revision; the tracked writer
+> uses [schema v8](SCHEMA_V8.md). The v7 contract below is not current guidance.
 
 ## Run Manifest
 

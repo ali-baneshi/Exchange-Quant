@@ -18,3 +18,6 @@ lessons are retained for traceability. Their commands, current-tense claims,
 sample targets, and result interpretations describe their own dates and do not
 override the current references above. The [English guide index](en/guide/README.md)
 and [Persian guide index](fa/darsname/README.md) identify the archived lessons.
+The dated `code_audit_v2/` files are historical audit and planning records;
+their preregistrations are preserved as written and are not authorization to run
+an old procedure today.

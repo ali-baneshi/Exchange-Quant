@@ -1,5 +1,8 @@
 # درس ۶ — دو run موازی: production و exploratory
 
+> **درس تاریخی schema v4 است.** مرجع فعلی [schema v8](../../../SCHEMA_V8.md)
+> و [راهنمای اجرا](../../../RUNBOOK.md) است.
+
 ## مشخصات نسخه
 
 | فیلد | مقدار |

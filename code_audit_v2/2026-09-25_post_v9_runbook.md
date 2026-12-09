@@ -1,5 +1,9 @@
 # Post-v9 runbook — ready to paste (2026-09-25)
 
+> **Historical runbook; do not paste these commands.** The data paths, artifacts,
+> certification, and assumptions describe September 2026. Use the
+> [current runbook](../docs/RUNBOOK.md) and [evidence status](../docs/EVIDENCE_STATUS.md).
+
 Every command below is verified against the current tree. Run from the repo
 root. Do not skip the verification steps; each one is a gate, not ceremony.
 

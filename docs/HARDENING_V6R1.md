@@ -1,5 +1,8 @@
 # v6r1 Reliability Hardening Record — July 28, 2026
 
+> **Historical record.** This describes the v6 implementation at that date, not
+> the current [schema-v8 contract](SCHEMA_V8.md) or its present test coverage.
+
 ## Baseline
 
 The hardening pass began with no active live process, two incomplete pre-hardening

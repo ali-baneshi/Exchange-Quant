@@ -1,6 +1,7 @@
 # Snapshot وضعیت سیستم — 2026-07-26
 
-> **Superseded:** نسخه فعلی: [SYSTEM_SNAPSHOT-2026-07-27.md](./SYSTEM_SNAPSHOT-2026-07-27.md) — schema **v5**.
+> **تاریخی:** این snapshot قدیمی است؛ مرجع فعلی
+> [schema v8](../../SCHEMA_V8.md) و [راهنمای اجرا](../../RUNBOOK.md) است.
 
 **تاریخ snapshot:** 2026-07-26 08:38 (+0330)  
 **Git commit (مرجع):** `5495b86` (worktree ممکن است dirty باشد)  

@@ -1,5 +1,10 @@
 # Exchange-Q Schema-v8 Audit
 
+> **Historical audit.** The July 28, 2026 baseline below is retained for
+> traceability. See the later [implementation and evidence audit](docs/IMPLEMENTATION_EVIDENCE.md)
+> and [evidence status](docs/EVIDENCE_STATUS.md) for the tracked system's
+> current limitations and results.
+
 **Audit date:** July 28, 2026  
 **Scope:** Schema v8 implementation in `exchange_q/`  
 **Test baseline:** 58 passed (`make test`)

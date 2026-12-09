@@ -1,10 +1,12 @@
 # Schema v3 Live Results Reference (Legacy — Historical Only)
 
-> **Archived.** Schema v3 is not eligible for primary analysis. Use
-> [SCHEMA_V6.md](./SCHEMA_V6.md) for current runs. Active corpus is **v6 only**;
-> legacy JSON belongs in `_archive/pre_v6r1/`.
+> **Historical reference only.** Schema v3 and the v5/v6 operational claims
+> below are superseded. For the tracked system use [SCHEMA_V8.md](SCHEMA_V8.md)
+> and [RUNBOOK.md](RUNBOOK.md); do not mix schemas in an analysis.
 
-Authoritative field reference for JSON written by [`pipeline_live_ensemble.py`](../core/pipeline_live_ensemble.py) and consumed by [`analyze_live_results.py`](../core/analyze_live_results.py).
+Historical field reference for JSON written by `core/pipeline_live_ensemble.py`
+and consumed by `core/analyze_live_results.py`; those files are not in the
+current tracked checkout.
 
 See also: [RUNBOOK.md](./RUNBOOK.md), [STATISTICS.md](./STATISTICS.md).
 
@@ -163,7 +165,7 @@ Note: older runs may show δ > π/2 from before the 2026-07-26 live δ remap to 
 
 ## Analysis commands (historical v3 only)
 
-For new work use `--schema-version 6` and [SCHEMA_V6.md](./SCHEMA_V6.md).
+For current work use [SCHEMA_V8.md](./SCHEMA_V8.md); the v6 command is historical.
 
 ```bash
 # Legacy v3 corpus — explicit path only

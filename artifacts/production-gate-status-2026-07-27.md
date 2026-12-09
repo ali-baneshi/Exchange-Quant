@@ -1,7 +1,7 @@
 # Production Gate Status — 2026-07-27
 
 > **Historical schema-v5/model-v1 gate record.** It describes the dated run shown
-> below, not the current v6 runner or current evidence status.
+> below, not the current v8 runner or current evidence status.
 
 ## Active run (stopped 2026-07-27 ~13:59)
 

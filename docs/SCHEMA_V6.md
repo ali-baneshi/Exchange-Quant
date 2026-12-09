@@ -1,8 +1,8 @@
 # Schema v6 — Live Evaluation Contract
 
-> **Current v6r1 contract as of July 28, 2026.** Runtime values are defined by
-> `core/config.py`; the canonical writer is `core/pipeline_live_ensemble.py`.
-> This is a research-evaluation format, not a trading or order-execution format.
+> **Historical reference only.** This was the v6r1 contract on July 28, 2026;
+> its `core/` runtime is no longer in the tracked checkout. For current behavior
+> see [SCHEMA_V8.md](SCHEMA_V8.md) and [RUNBOOK.md](RUNBOOK.md).
 
 ## Identity and Eligibility
 

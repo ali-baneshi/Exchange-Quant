@@ -1,3 +1,3 @@
-# Development dependencies (runtime remains stdlib-only)
+# Development dependencies; runtime dependencies are declared in pyproject.toml.
 pytest==9.0.3
 ruff>=0.12,<1

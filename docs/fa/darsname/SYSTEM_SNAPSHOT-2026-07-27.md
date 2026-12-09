@@ -1,7 +1,8 @@
 # Snapshot وضعیت سیستم — 2026-07-27
 
 > **snapshot تاریخی است.** این سند مربوط به schema v5/model v1 است. برای وضعیت
-> فعلی به [snapshot ۲۸ ژوئیه](./SYSTEM_SNAPSHOT-2026-07-28.md) و مراجع v6 رجوع کنید.
+> فعلی به [schema v8](../../SCHEMA_V8.md) و [راهنمای اجرا](../../RUNBOOK.md)
+> رجوع کنید؛ snapshot ۲۸ ژوئیهٔ v6 نیز تاریخی است.
 
 **تاریخ snapshot:** 2026-07-27  
 **Git commit (مرجع):** `5495b86` (worktree ممکن است dirty باشد)  

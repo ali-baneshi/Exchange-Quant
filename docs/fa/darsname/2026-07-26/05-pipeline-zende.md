@@ -1,5 +1,8 @@
 # درس ۵ — pipeline زنده: warmup، pending، resolve
 
+> **درس تاریخی schema v4 است.** مرجع فعلی [schema v8](../../../SCHEMA_V8.md)
+> و [راهنمای اجرا](../../../RUNBOOK.md) است.
+
 ## مشخصات نسخه
 
 | فیلد | مقدار |

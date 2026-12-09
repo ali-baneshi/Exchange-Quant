@@ -1,7 +1,8 @@
 # تصویر سیستم — ۲۸ ژوئیهٔ ۲۰۲۶
 
-> **snapshot فعلی آموزشی.** مرجع عملیاتی نهایی `RUNBOOK.md`، `SCHEMA_V6.md`،
-> `STATISTICS.md` و `EVIDENCE_STATUS.md` هستند.
+> **snapshot تاریخی v6 در ۲۸ ژوئیهٔ ۲۰۲۶ است.** مراجع فعلی:
+> [schema v8](../../SCHEMA_V8.md)، [راهنمای اجرا](../../RUNBOOK.md) و
+> [وضعیت شواهد](../../EVIDENCE_STATUS.md).
 
 ## چه چیزی پیاده‌سازی شده است؟
 

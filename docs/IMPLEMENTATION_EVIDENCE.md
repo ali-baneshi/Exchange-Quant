@@ -23,7 +23,9 @@ captures, or a new certification.
 
 1. `build_label` considers coverage complete when an overlapping coverage row
    exists and no overlapping row is incomplete. It does not check whether the
-   union of complete rows spans the full label interval.
+   union of complete rows spans the full label interval. In an isolated
+   in-memory check, coverage `[100, 110)` was reported complete for a label
+   spanning `[100, 200)`.
 2. The dataset builder uses features ending at the target start and requires
    only a nonempty label. Primary runs default to a five-second decision lead
    and at least 30 label trades. A dataset can pass implemented provenance gates

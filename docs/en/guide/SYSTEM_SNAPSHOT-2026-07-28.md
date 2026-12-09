@@ -1,7 +1,8 @@
 # System Snapshot — July 28, 2026
 
-> **Current educational snapshot.** The authoritative operational references are
-> `RUNBOOK.md`, `SCHEMA_V6.md`, `STATISTICS.md`, and `EVIDENCE_STATUS.md`.
+> **Historical snapshot.** This describes v6 on July 28, 2026. Current references
+> are [schema v8](../../SCHEMA_V8.md), [runbook](../../RUNBOOK.md), and
+> [evidence status](../../EVIDENCE_STATUS.md).
 
 ## What Is Implemented
 

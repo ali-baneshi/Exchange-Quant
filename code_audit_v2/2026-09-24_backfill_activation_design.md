@@ -1,5 +1,9 @@
 # Design: activating KuCoin trade backfill (post-mortem Defect 3)
 
+> **Historical design snapshot.** The status below reflects September 2026;
+> see the [current implementation audit](../docs/IMPLEMENTATION_EVIDENCE.md)
+> before drawing conclusions about recovery behavior.
+
 Status: **DESIGN — not implemented.** `_recover_trades` remains dead code
 until this design is approved and its tests exist. No live-path changes are
 proposed in this document; v8 capture is running untouched.

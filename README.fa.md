@@ -1,15 +1,25 @@
-# Historical Translation Index
+# معرفی Exchange-Q
 
-The previous Persian overview described the superseded schema-v6 runtime and has
-been retired to prevent unsafe operational use.
+Exchange-Q یک سامانهٔ پژوهشی برای پیش‌بینی سهم **تعداد معاملات خرید** در
+معاملات آیندهٔ دادهٔ عمومی بازار است. پیاده‌سازی ثبت‌شده از schema v8 و نسخهٔ
+`v8r1` استفاده می‌کند. این سهم، نسبت تعداد معاملات است؛ حجم خرید، جهت قیمت یا
+سود معامله نیست.
 
-Use the current English references:
+مدل با محاسبات کلاسیک و اعداد مختلط اجرا می‌شود. این پروژه رایانهٔ کوانتومی،
+ربات معامله‌گر، سامانهٔ ثبت سفارش یا اثبات برتری و سودآوری نیست. داده‌ها و
+نتایج در SQLite ثبت می‌شوند و اعتبار نتیجه به کیفیت داده، روش مطالعه و
+محدودیت‌های پیاده‌سازی بستگی دارد.
 
-- `README.md`
-- `ARCHITECTURE.md`
-- `docs/SCHEMA_V8.md`
-- `docs/RUNBOOK.md`
-- `docs/STATISTICS.md`
-- `docs/EVIDENCE_STATUS.md`
+HTX در حالت پیش‌فرض فقط برای عیب‌یابی است و پیوستگی معاملات را تأیید نمی‌کند.
+KuCoin و Binance رابط‌های ترتیبی دارند، اما استفادهٔ پژوهشی از آن‌ها به گواهی
+تازه، سلامت واقعی دریافت و دسترسی شبکه وابسته است. نمونهٔ پنج‌پنجره‌ای موجود
+دلیل برتری مدل نیست؛ artifact و گواهی همراه مخزن برای مطالعهٔ جدید آماده نیستند.
 
-The dated Persian lessons under `docs/fa/darsname/` are historical snapshots only.
+برای جزئیات به مراجع انگلیسی نگهداری‌شده مراجعه کنید:
+
+- [معماری](ARCHITECTURE.md) و [بررسی پیاده‌سازی و شواهد](docs/IMPLEMENTATION_EVIDENCE.md)
+- [راهنمای اجرا](docs/RUNBOOK.md)، [schema v8](docs/SCHEMA_V8.md) و [آمار](docs/STATISTICS.md)
+- [وضعیت شواهد](docs/EVIDENCE_STATUS.md) و [راهنمای سریع فارسی](docs/fa/QUICKSTART.md)
+
+درسنامه‌های تاریخ‌دار فارسی، توضیح نسخه‌های قدیمی هستند و دستور عملیاتی فعلی
+محسوب نمی‌شوند.

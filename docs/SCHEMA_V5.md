@@ -1,9 +1,8 @@
 # Schema v5 — Historical Live Evaluation Contract
 
-> **Historical reference only.** Schema v5 is superseded by
-> [SCHEMA_V6.md](./SCHEMA_V6.md) as of July 28, 2026. Do not use v5 rows for v6
-> primary analysis. The original contract below is retained to interpret dated
-> runs and audit artifacts.
+> **Historical reference only.** Schema v5 was superseded in 2026. The current
+> tracked contract is [schema v8](SCHEMA_V8.md). The original wording below is
+> retained to interpret dated runs and is not current operating guidance.
 
 Schema v5 is the only result format eligible for the current primary live study. It is written by `core/pipeline_live_ensemble.py`, stored durably in SQLite through `core/live_store.py`, and analyzed with:
 

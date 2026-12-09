@@ -1,5 +1,9 @@
 # NEXT CYCLE — Plan (written at end of Cycle 1, 2026-09-24)
 
+> **Historical plan, not current operating instructions.** The run state,
+> artifact, and proposed next steps below are from September 2026. See the
+> [current runbook](../docs/RUNBOOK.md) and [evidence status](../docs/EVIDENCE_STATUS.md).
+
 ## What the live run revealed
 
 The pipeline itself is healthy end-to-end: certified capture, valid integrity,

@@ -1,7 +1,7 @@
 # Lesson 07 — Analysis and Claims
 
-> **Historical lesson (schema v5/model v1).** Use the July 28, 2026 snapshot and
-> current v6 references for commands, identities, and evidence limits.
+> **Historical lesson (schema v5/model v1).** For current behavior and limits,
+> use [schema v8](../../../SCHEMA_V8.md) and the [runbook](../../../RUNBOOK.md).
 
 | Date | 2026-07-27 | Code | `analyze_live_results.py`, `validation.py` |
 

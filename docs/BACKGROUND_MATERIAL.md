@@ -11,7 +11,7 @@ They are retained for learning, research context, or historical reference.
 | Persian quantum-cognition lesson | Background educational material; no implementation guarantee |
 | Persian classical quantum-inspired-programming lesson | Background educational material; no operational claim |
 | Repository PDFs | Fixed reference artifacts; verify claims independently and use maintained Markdown where available |
-| `core/research_01`–`05` | Theory/vision/archive material; see `core/research_INDEX.md` for implemented-versus-conceptual mapping |
+| Historical `core/research_01`–`05` and `core/research_INDEX.md` | Referenced by older records but absent from the current tracked checkout; do not treat those references as available implementation evidence |
 
 No background document may be cited as evidence that Exchange-Q’s live evaluated
 policy is accurate, statistically superior, profitable, quantum-native, or suitable

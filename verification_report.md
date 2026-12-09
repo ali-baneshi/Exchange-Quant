@@ -1,6 +1,6 @@
 # Verification Report
 
-> **Historical report — not current v6 evidence.** This July 20, 2026 report
+> **Historical report — not current schema-v8 evidence.** This July 20, 2026 report
 > evaluates earlier kline/live-era material and uses terminology that predates the
 > current documentation correction. It remains valuable for its dated negative
 > finding, but current live claims must follow `docs/STATISTICS.md` and
