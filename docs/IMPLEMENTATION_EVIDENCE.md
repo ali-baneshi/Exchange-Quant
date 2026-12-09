@@ -3,8 +3,10 @@
 This audit describes the tracked repository as inspected on December 9, 2026.
 It maps claims to implementation, representative tests, and limits; test names
 show exercised cases, not exhaustive coverage or proof of production behavior.
-It does not include untracked local files, ignored SQLite databases, new live
-captures, or a new certification.
+At the time of inspection, it did not include untracked local files or ignored
+SQLite databases. No new live capture or certification was performed for this
+audit. Some formerly untracked historical files have since been preserved in
+the local repository; their inclusion does not expand the scope of this audit.
 
 ## What is implemented
 
@@ -43,12 +45,15 @@ captures, or a new certification.
   the base database while returning `base_database_modified: false`. The
   [base-untouched test](../tests/test_v8_repair.py#L515) compares trade and
   interval rows, not all tables or database bytes. No live repair was run.
-- **Missing clean-checkout preflight:** The tracked
-  [`supervised_capture.sh`](../scripts/supervised_capture.sh#L90) invokes
-  `scripts/preflight_capture.sh` by default, but that file is not tracked in
-  this checkout. A clean clone therefore lacks that default gate; supplying a
-  `PREFLIGHT_BIN` override follows a different path. This is a tracked-file
-  and script inspection, not a live supervisor test.
+- **Historical clean-checkout preflight gap:** At the December 9, 2026 audit,
+  the tracked [`supervised_capture.sh`](../scripts/supervised_capture.sh#L90)
+  invoked `scripts/preflight_capture.sh` by default, but the latter was not
+  tracked. A clean checkout of `archive-v8r1` therefore lacks that gate;
+  supplying a `PREFLIGHT_BIN` override follows a different path. The formerly
+  untracked [`preflight_capture.sh`](../scripts/preflight_capture.sh) was
+  subsequently preserved locally with its offline tests. This finding is based
+  on tracked-file and script inspection, not a live supervisor test or an
+  endorsement of capture use.
 
 ## Material limitations
 
